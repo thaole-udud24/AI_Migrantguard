@@ -5,11 +5,11 @@
 | Nhánh | Dùng để | Tách từ | Gộp về |
 |---|---|---|---|
 | `main` | Bản ổn định, chỉ nhận qua pull request | | |
-| `dev` | Gom thay đổi đang làm | `main` | `main` |
-| `feat/<tên>` | Tính năng mới | `dev` | `dev` |
-| `fix/<tên>` | Sửa lỗi | `dev` | `dev` |
-| `docs/<tên>`, `chore/<tên>`, `refactor/<tên>` | Tài liệu, cấu hình, dọn mã | `dev` | `dev` |
-| `hotfix/<tên>` | Sửa gấp bản đang chạy | `main` | `main` và `dev` |
+| `development` | Gom thay đổi đang làm | `main` | `main` |
+| `feat/<tên>` | Tính năng mới | `development` | `development` |
+| `fix/<tên>` | Sửa lỗi | `development` | `development` |
+| `docs/<tên>`, `chore/<tên>`, `refactor/<tên>` | Tài liệu, cấu hình, dọn mã | `development` | `development` |
+| `hotfix/<tên>` | Sửa gấp bản đang chạy | `main` | `main` và `development` |
 
 Tên nhánh viết thường, không dấu, nối bằng gạch ngang: `fix/payslip-ocr`.
 
@@ -46,7 +46,7 @@ Ví dụ: `fix(ai): fall back to the fast model when the main one times out`.
 
 1. Đọc [CODING_RULES.md](CODING_RULES.md).
 2. Mỗi thay đổi truy được về một FR/UC hoặc một ADR trong `docs/adr`.
-3. Tách nhánh từ `dev`, chạy `pnpm check` và `pnpm build` trước khi mở pull request vào `dev`.
+3. Tách nhánh từ `development`, chạy `pnpm check` và `pnpm build` trước khi mở pull request vào `development`.
 4. Pull request gồm: mô tả, mã FR/UC, ảnh giao diện nếu có, việc đã kiểm.
 5. Thư viện lớn hoặc đổi công nghệ: viết ADR trước.
 6. Không commit `.env`, khóa hay dữ liệu người thật.
