@@ -1,0 +1,30 @@
+{
+  "name": "migrantguard",
+  "private": true,
+  "packageManager": "pnpm@10.34.5",
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "boundaries": "depcruise apps packages --config .dependency-cruiser.cjs",
+    "check": "turbo run typecheck test lint && pnpm run boundaries && prettier --check \"apps/api/**/*.ts\" \"apps/mobile/**/*.{ts,tsx}\" \"packages/{domain,local-core,ui-tokens,app-core}/src/**/*.ts\"",
+    "prepare": "husky",
+    "env:check": "pnpm --dir apps/web exec node scripts/check-env.mjs"
+  },
+  "lint-staged": {
+    "apps/{api,mobile}/**/*.{ts,tsx}": "prettier --write",
+    "packages/{domain,local-core,ui-tokens,app-core}/src/**/*.ts": "prettier --write"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
+    "dependency-cruiser": "^18.9.1",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.7.1",
+    "prettier": "^3.10.3",
+    "turbo": "^2.11.17",
+    "typescript": "5.9.3"
+  }
+}
