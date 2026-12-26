@@ -50,8 +50,14 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Build and push the web image
+      - name: Build the web image
         run: |
           image="ghcr.io/${GITHUB_REPOSITORY,,}/web"
+          echo "IMAGE=$image" >> "$GITHUB_ENV"
           docker build -f apps/web/Dockerfile -t "$image:latest" -t "$image:$GITHUB_SHA" .
-          docker push --all-tags "$image"
+      - name: Push the web image
+        run: |
+          docker push --all-tags "$IMAGE" 2>&1 | tee push.log || {
+            echo "::error::$(tail -n 3 push.log | tr '\n' ' ')"
+            exit 1
+          }
