@@ -1,8 +1,52 @@
 # Đóng góp
 
+## Nhánh
+
+| Nhánh | Dùng để | Tách từ | Gộp về |
+|---|---|---|---|
+| `main` | Bản ổn định, chỉ nhận qua pull request | | |
+| `dev` | Gom thay đổi đang làm | `main` | `main` |
+| `feat/<tên>` | Tính năng mới | `dev` | `dev` |
+| `fix/<tên>` | Sửa lỗi | `dev` | `dev` |
+| `docs/<tên>`, `chore/<tên>`, `refactor/<tên>` | Tài liệu, cấu hình, dọn mã | `dev` | `dev` |
+| `hotfix/<tên>` | Sửa gấp bản đang chạy | `main` | `main` và `dev` |
+
+Tên nhánh viết thường, không dấu, nối bằng gạch ngang: `fix/payslip-ocr`.
+
+## Commit
+
+Theo Conventional Commits, `commitlint` kiểm tra khi commit:
+
+```
+<loại>(<phạm vi>): <mô tả ngắn>
+```
+
+| Loại | Khi nào |
+|---|---|
+| `feat` | Thêm tính năng |
+| `fix` | Sửa lỗi |
+| `docs` | Chỉ sửa tài liệu |
+| `style` | Định dạng mã, không đổi cách chạy |
+| `refactor` | Sửa cấu trúc, không thêm tính năng, không sửa lỗi |
+| `perf` | Tăng tốc |
+| `test` | Thêm hoặc sửa kiểm thử |
+| `build` | Công cụ build, thư viện |
+| `ci` | Quy trình CI |
+| `chore` | Việc vặt còn lại |
+| `revert` | Hoàn tác commit trước |
+
+- Phạm vi: `web`, `mobile`, `api`, `ai`, `ml`, `ui`, `app-core`, `domain`.
+- Mô tả tiếng Anh hoặc tiếng Việt, chữ đầu viết thường, không dấu chấm cuối, cả dòng tối đa 100 ký tự.
+- Mỗi commit một việc. Kèm mã FR/UC nếu có: `feat(web): FR-SHR-01 tạo yêu cầu đồng ý`.
+- Thay đổi làm hỏng cách dùng cũ: thêm `!` (`feat(api)!: ...`).
+
+Ví dụ: `fix(ai): fall back to the fast model when the main one times out`.
+
+## Quy trình
+
 1. Đọc [CODING_RULES.md](CODING_RULES.md).
 2. Mỗi thay đổi truy được về một FR/UC hoặc một ADR trong `docs/adr`.
-3. Commit theo Conventional Commits, ví dụ `feat(shr): FR-SHR-01 tạo yêu cầu đồng ý`.
-4. Chạy `pnpm check` và `pnpm build` trước khi mở pull request.
-5. Pull request gồm: mô tả, mã FR/UC, ảnh giao diện nếu có, việc đã kiểm.
-6. Thư viện lớn hoặc đổi công nghệ: viết ADR trước.
+3. Tách nhánh từ `dev`, chạy `pnpm check` và `pnpm build` trước khi mở pull request vào `dev`.
+4. Pull request gồm: mô tả, mã FR/UC, ảnh giao diện nếu có, việc đã kiểm.
+5. Thư viện lớn hoặc đổi công nghệ: viết ADR trước.
+6. Không commit `.env`, khóa hay dữ liệu người thật.
