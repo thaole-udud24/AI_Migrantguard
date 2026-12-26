@@ -1,4 +1,4 @@
-name: CI
+name: CI/CD
 on:
   push:
     branches: [main, development]
@@ -34,3 +34,24 @@ jobs:
       - uses: gitleaks/gitleaks-action@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # Delivery: only what passed both jobs above is published, and only from main.
+  image:
+    needs: [check, secrets]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push the web image
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}/web"
+          docker build -f apps/web/Dockerfile -t "$image:latest" -t "$image:$GITHUB_SHA" .
+          docker push --all-tags "$image"

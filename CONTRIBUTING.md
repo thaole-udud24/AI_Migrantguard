@@ -50,3 +50,15 @@ Ví dụ: `fix(ai): fall back to the fast model when the main one times out`.
 4. Pull request gồm: mô tả, mã FR/UC, ảnh giao diện nếu có, việc đã kiểm.
 5. Thư viện lớn hoặc đổi công nghệ: viết ADR trước.
 6. Không commit `.env`, khóa hay dữ liệu người thật.
+
+## CI/CD
+
+Cấu hình ở `.github/workflows/ci.yml`.
+
+| Bước | Chạy khi | Làm gì |
+|---|---|---|
+| `check` | push `main`, `development` và mọi pull request | `pnpm check`, `pnpm build`, kiểm tra commit của pull request |
+| `secrets` | như trên | quét khóa bí mật bằng gitleaks |
+| `image` | push `main`, sau khi hai bước trên đạt | đóng gói web và đẩy lên `ghcr.io/thaole-udud24/ai_migrantguard/web` |
+
+Đưa ảnh lên máy chủ chạy thật vẫn làm tay, xem [docs/TRIEN_KHAI.md](docs/TRIEN_KHAI.md).
