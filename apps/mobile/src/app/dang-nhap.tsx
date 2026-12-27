@@ -32,7 +32,9 @@ export default function Login() {
     if (!text('password')) errors.password = 'Nhập mật khẩu';
     form.setErrors(errors);
     if (!Object.keys(errors).length)
-      void submit(async () => enter.account(await remote.login(text('email'), text('password'))));
+      void submit(async () =>
+        enter.account(await remote.login(text('email'), text('password'), text('code'))),
+      );
   };
 
   return (
@@ -46,6 +48,10 @@ export default function Login() {
         {...form.bind('password')}
       />
       <FieldInput field={{ key: 'show', label: 'Hiện mật khẩu', type: 'bool' }} {...form.bind('show')} />
+      <FieldInput
+        field={{ key: 'code', label: 'Mã xác thực hai lớp (nếu đã bật)' }}
+        {...form.bind('code')}
+      />
       <Button label={busy ? 'Đang xử lý…' : 'Đăng nhập'} onPress={signIn} />
       {failure !== '' && (
         <Text style={kit.muted} accessibilityRole="alert">
@@ -73,7 +79,9 @@ export default function Login() {
           <Button
             label={claim ? 'Đặt mã và đăng nhập' : 'Đăng nhập vai trò'}
             onPress={() =>
-              void submit(async () => enter.account(await remote.staffLogin(role, text('passcode'), claim)))
+              void submit(async () =>
+                enter.account(await remote.staffLogin(role, text('passcode'), claim, text('code'))),
+              )
             }
           />
         </>

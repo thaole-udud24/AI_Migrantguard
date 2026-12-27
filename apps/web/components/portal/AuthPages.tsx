@@ -103,9 +103,10 @@ function StaffLogin() {
           fields={[
             { key: 'role', label: 'Vai trò', type: 'select', options: ['Chuyên viên hỗ trợ', 'Quản trị hệ thống'], required: true },
             { key: 'passcode', label: 'Mã truy cập', type: 'password', required: true },
+            { key: 'code', label: 'Mã xác thực hai lớp (nếu đã bật)' },
           ]}
           submit={claim ? 'Đặt mã và đăng nhập' : 'Đăng nhập vai trò'}
-          onSubmit={async () => enter.account(await remote.staffLogin(role, text(form.values, 'passcode'), claim))}
+          onSubmit={async () => enter.account(await remote.staffLogin(role, text(form.values, 'passcode'), claim, text(form.values, 'code')))}
         />
       </div>
     </details>
@@ -123,9 +124,10 @@ export function LoginPage() {
           { key: 'email', label: 'Email hoặc số điện thoại', type: 'email', required: true },
           { key: 'password', label: 'Mật khẩu', type: form.values.show ? 'text' : 'password', required: true },
           { key: 'show', label: 'Hiện mật khẩu', type: 'bool' },
+          { key: 'code', label: 'Mã xác thực hai lớp (nếu đã bật)' },
         ]}
         submit="Đăng nhập"
-        onSubmit={async () => enter.account(await remote.login(text(form.values, 'email'), text(form.values, 'password')))}
+        onSubmit={async () => enter.account(await remote.login(text(form.values, 'email'), text(form.values, 'password'), text(form.values, 'code')))}
       />
       <div className="flex justify-between text-sm">
         <Link className="text-[#2F5A94] font-semibold" href="/portal/quen-mat-khau">Quên mật khẩu?</Link>

@@ -56,6 +56,12 @@ export interface StoredAccount extends AuthUser {
   /** False until the code sent at sign-up is entered; accounts from before this are trusted. */
   contactVerified?: boolean;
   avatarUrl?: string;
+  /** Second factor. Set means sign-in also asks for a code; pending is waiting for its first one. */
+  totpSecret?: string;
+  totpPending?: string;
+  totpStep?: number;
+  totpFailures?: number;
+  totpLockedUntilMs?: number;
 }
 
 export interface RadarPolicy {

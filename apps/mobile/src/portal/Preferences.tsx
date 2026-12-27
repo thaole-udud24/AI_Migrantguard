@@ -14,6 +14,7 @@ import { Pressable, Text } from 'react-native';
 import { remote } from '../remote';
 import { Sheet, styles as kit } from '../ui/kit';
 import { FieldInput } from './fields';
+import { SecondFactor } from './SecondFactor';
 import { usePortal } from './store';
 
 export function Preferences() {
@@ -58,6 +59,7 @@ export function Preferences() {
           onChange={(v) => save({ currency: String(v) })}
         />
         {record !== display && date !== '' && <Text style={kit.muted}>ExchangeRate-API · {date}</Text>}
+        <SecondFactor />
       </Sheet>
     </>
   );

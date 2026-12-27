@@ -31,6 +31,8 @@ import {
   verifyPrivilegedAccess,
 } from '@/lib/server-store';
 import type { DataMode, JourneyStage, SupportedLang } from '@/lib/types';
+import { generateRecoveryPhrase, normalizePhrase } from '@/lib/recovery-phrase';
+import { clearSecondFactor, manageSecondFactor, refuseCode } from '@/lib/second-factor';
 
 const VALID_STAGES = new Set<JourneyStage>(['pre_departure', 'contract_signing', 'working', 'wage_and_rights', 'returning']);
 const VALID_DATA_MODES = new Set<DataMode>(['local_only', 'with_specialist', 'multi_device']);
@@ -41,55 +43,10 @@ const STRICT_AUTH_ACTIONS = new Set([
   'recover-phrase',
   'request-reset',
   'reset-password',
+  'mfa-enable',
+  'mfa-disable',
 ]);
-
-const RECOVERY_WORDLIST = [
-  'hoa',
-  'song',
-  'nui',
-  'bien',
-  'may',
-  'gio',
-  'trang',
-  'sao',
-  'cau',
-  'nha',
-  'duong',
-  'cay',
-  'la',
-  'qua',
-  'hat',
-  'dat',
-  'nuoc',
-  'lua',
-  'vang',
-  'bac',
-  'ngoc',
-  'tre',
-  'truc',
-  'sen',
-  'mai',
-  'dao',
-  'lan',
-  'cuc',
-  'chim',
-  'ca',
-  'buom',
-  'ong',
-];
-
-function generateRecoveryPhrase(): string {
-  const words: string[] = [];
-  for (let i = 0; i < 12; i += 1) {
-    const idx = crypto.randomInt(0, RECOVERY_WORDLIST.length);
-    words.push(RECOVERY_WORDLIST[idx]);
-  }
-  return words.join(' ');
-}
-
-function normalizePhrase(raw: string): string {
-  return raw.trim().toLowerCase().replace(/\s+/g, ' ');
-}
+const FACTOR_ACTIONS = new Set(['mfa-status', 'mfa-setup', 'mfa-enable', 'mfa-disable']);
 
 export async function GET(req: NextRequest) {
   const store = getServerStore();
@@ -175,6 +132,27 @@ async function handlePost(req: NextRequest) {
     return jsonResponse({ ok: true });
   }
 
+  const code = sanitizePlainText(String(body.code ?? ''), 12);
+
+  if (FACTOR_ACTIONS.has(action)) {
+    const { session } = authenticateRequest(req);
+    const account = session && store.accounts.find((a) => a.id === session.sub);
+    if (!account || account.contactVerified === false) return jsonResponse({ error: 'Hãy đăng nhập lại.' }, 401);
+    const result = manageSecondFactor(account, action, code);
+    if ('error' in result) return jsonResponse({ error: result.error }, 400);
+    if (action === 'mfa-enable' || action === 'mfa-disable') {
+      recordAudit(store, {
+        actorId: account.id,
+        actorRole: account.role,
+        action: result.enabled ? 'Bật xác thực hai lớp' : 'Tắt xác thực hai lớp',
+        target: account.id,
+        outcome: 'allowed',
+        detail: 'Người dùng tự thay đổi.',
+      });
+    }
+    return jsonResponse(result);
+  }
+
   if (action === 'signup') {
     const contact = sanitizePlainText(String(body.contact ?? ''), 120).toLowerCase();
     const password = String(body.password ?? '');
@@ -221,6 +199,8 @@ async function handlePost(req: NextRequest) {
       failedLoginAttempts: 0,
       lockedUntilMs: 0,
       contactVerified: false,
+      totpSecret: undefined,
+      totpPending: undefined,
     };
     // Reused in place: the database allows one row per contact.
     if (pending) Object.assign(pending, newAcc);
@@ -261,7 +241,6 @@ async function handlePost(req: NextRequest) {
   }
 
   if (action === 'verify-otp') {
-    const code = sanitizePlainText(String(body.code ?? ''), 12);
     const contact = sanitizePlainText(String(body.contact ?? ''), 120).toLowerCase();
     const check = validateOtpCode(code);
     if (!check.valid) {
@@ -303,6 +282,9 @@ async function handlePost(req: NextRequest) {
       if (!priv.ok || !priv.user) {
         return jsonResponse({ error: priv.error }, 401);
       }
+      const staff = store.accounts.find((a) => a.id === priv.user!.id);
+      const refused = staff ? refuseCode(staff, code) : null;
+      if (refused) return jsonResponse({ error: refused }, 401);
       const token = signSessionToken({
         sub: priv.user.id,
         role: priv.user.role,
@@ -331,6 +313,9 @@ async function handlePost(req: NextRequest) {
     if (account.suspended) {
       return jsonResponse({ error: 'Tài khoản đã bị khóa. Hãy liên hệ người vận hành.' }, 403);
     }
+
+    const refused = refuseCode(account, code);
+    if (refused) return jsonResponse({ error: refused }, 401);
 
     account.failedLoginAttempts = 0;
     account.lockedUntilMs = 0;
@@ -379,6 +364,9 @@ async function handlePost(req: NextRequest) {
     if (!res.ok || !res.user) {
       return jsonResponse({ error: res.error }, 401);
     }
+    const staff = store.accounts.find((a) => a.id === res.user!.id);
+    const refused = staff ? refuseCode(staff, code) : null;
+    if (refused) return jsonResponse({ error: refused }, 401);
     const token = signSessionToken({
       sub: res.user.id,
       role: res.user.role,
@@ -406,6 +394,8 @@ async function handlePost(req: NextRequest) {
     ) {
       return jsonResponse({ error: 'Cụm từ khôi phục hoặc thông tin tài khoản không khớp.' }, 401);
     }
+    // The 12 words are the way back in when the phone with the codes is lost.
+    clearSecondFactor(workerAcc);
     const token = signSessionToken({
       sub: workerAcc.id,
       role: 'worker',

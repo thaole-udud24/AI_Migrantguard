@@ -39,8 +39,11 @@ export function createRemote(request: Request, onToken: (token?: string) => void
   return {
     call,
     signedIn: () => Boolean(token),
-    login: async (contact: string, password: string) =>
-      keep(await auth<SignedIn>({ action: 'login', contact, password })),
+    login: async (contact: string, password: string, code?: string) =>
+      keep(await auth<SignedIn>({ action: 'login', contact, password, code })),
+    /** Two-step sign-in of the signed-in account: `status`, `setup` (a new key), `enable`, `disable`. */
+    secondFactor: (step: 'status' | 'setup' | 'enable' | 'disable', code?: string) =>
+      auth<{ enabled: boolean; secret?: string; uri?: string }>({ action: `mfa-${step}`, code }),
     async signup(input: { contact: string; password: string; displayName: string }) {
       const res = await auth<SignedIn & { otpPreviewCode: string; recoveryPhrase: string }>({
         action: 'signup',
@@ -53,8 +56,15 @@ export function createRemote(request: Request, onToken: (token?: string) => void
     resetWithPhrase: (contact: string, recoveryPhrase: string, newPassword: string) =>
       auth({ action: 'reset-password', contact, recoveryPhrase, newPassword }),
     staffStatus: async () => (await call<{ privilegedStatus: StaffStatus }>('/api/auth')).privilegedStatus,
-    staffLogin: async (role: StaffRole, passcode: string, claim: boolean) =>
-      keep(await auth<SignedIn>({ action: claim ? 'claim-privileged' : 'privileged-login', role, passcode })),
+    staffLogin: async (role: StaffRole, passcode: string, claim: boolean, code?: string) =>
+      keep(
+        await auth<SignedIn>({
+          action: claim ? 'claim-privileged' : 'privileged-login',
+          role,
+          passcode,
+          code,
+        }),
+      ),
     /** Signs back in from a saved token (app) or the session cookie (web). */
     async restore(saved?: string): Promise<Account | null> {
       if (saved) token = saved;

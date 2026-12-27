@@ -19,7 +19,9 @@ import {
 } from '@migrantguard/app-core';
 import { BrandMark } from '@/components/ui/BrandMark';
 import { Modal } from '@/components/ui/Modal';
+import { remote } from '@/lib/client/portal-remote';
 import { Preferences } from './Preferences';
+import { SecondFactor } from './SecondFactor';
 import { AvatarImage, AvatarMenu } from './Avatar';
 import { useAvatar } from './useAvatar';
 import { ROLE_PATH, usePortal } from './store';
@@ -153,6 +155,7 @@ export function Shell({ role, children }: { role: Role; children: React.ReactNod
   const active = pathname.split('/')[3] ?? '';
   const base = `/portal/${ROLE_PATH[role]}`;
   const [drawer, setDrawer] = useState(false);
+  const [securing, setSecuring] = useState(false);
   // Tablets start on the icon rail, as in the design. The shell only renders in the browser.
   const [rail, setRail] = useState(() => typeof window !== 'undefined' && window.innerWidth < 1024);
   const mini = rail && !drawer;
@@ -332,6 +335,18 @@ export function Shell({ role, children }: { role: Role; children: React.ReactNod
                     Cài đặt
                   </Link>
                 )}
+                {remote.signedIn() && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMenu(null);
+                      setSecuring(true);
+                    }}
+                    className="block w-full text-left rounded-xl px-3 py-2 hover:bg-[#F3F6FC]"
+                  >
+                    Xác thực hai lớp
+                  </button>
+                )}
                 <Link
                   href="/portal/dang-nhap"
                   onClick={signOut}
@@ -350,6 +365,7 @@ export function Shell({ role, children }: { role: Role; children: React.ReactNod
             )}
           </div>
         </header>
+        {securing && <SecondFactor onClose={() => setSecuring(false)} />}
         <main className="mg-wave-top px-4 md:px-[22px] lg:px-10 pt-5 pb-10">{children}</main>
       </div>
 
