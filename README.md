@@ -80,6 +80,7 @@ Kiểm thử đầu cuối (cần máy chủ đang chạy với PostgreSQL): `ap
 - Tóm tắt luật tiếng Việt chưa được người hành nghề luật rà soát.
 - Câu hỏi tiếng Anh hoặc tiếng Việt về luật Đài Loan có thể không tìm được căn cứ.
 - Một số màn chưa có xử lý thật cho tài khoản máy chủ (so sánh hợp đồng, phân tích luật đổi) và ghi rõ như vậy.
-- Chưa có xác thực hai lớp.
+- Xác thực hai lớp (mã trên ứng dụng xác thực) là tùy chọn, tự bật trong tài khoản. Vai trò chuyên viên và quản trị chưa có cách tự gỡ khi mất điện thoại.
+- Ảnh và PDF gửi cho trợ lý được đọc trên máy chủ, chỉ chữ đã che thông tin được gửi tới Gemini. Cần dịch vụ `ml/serve.py`; thiếu nó thì tệp bị từ chối.
 
 Luật code: [CODING_RULES.md](CODING_RULES.md). Cách đóng góp: [CONTRIBUTING.md](CONTRIBUTING.md).
