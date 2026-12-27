@@ -48,10 +48,7 @@ export default function Login() {
         {...form.bind('password')}
       />
       <FieldInput field={{ key: 'show', label: 'Hiện mật khẩu', type: 'bool' }} {...form.bind('show')} />
-      <FieldInput
-        field={{ key: 'code', label: 'Mã xác thực hai lớp (nếu đã bật)' }}
-        {...form.bind('code')}
-      />
+      <FieldInput field={{ key: 'code', label: 'Mã xác thực hai lớp (nếu đã bật)' }} {...form.bind('code')} />
       <Button label={busy ? 'Đang xử lý…' : 'Đăng nhập'} onPress={signIn} />
       {failure !== '' && (
         <Text style={kit.muted} accessibilityRole="alert">
