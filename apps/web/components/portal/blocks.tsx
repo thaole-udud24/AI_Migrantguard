@@ -1,5 +1,6 @@
 'use client';
 
+import { Kpis } from './Kpis';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Send } from 'lucide-react';
@@ -181,37 +182,7 @@ export function BlockView({ block, base, onOutcome }: { block: Block } & Props) 
         </Card>
       );
     case 'kpis':
-      return (
-        <div className="flex flex-wrap gap-3">
-          {block.items.map((item, i) => {
-            const inner = (
-              <>
-                <span className="block text-xs opacity-75">{item.label}</span>
-                <span
-                  className={`block font-display font-extrabold tracking-[-0.025em] my-1 break-words ${i === 0 ? 'text-[28px] sm:text-4xl' : 'text-2xl sm:text-[30px]'}`}
-                >
-                  {item.value}
-                </span>
-                {item.hint && <span className="block text-xs opacity-75">{item.hint}</span>}
-              </>
-            );
-            const style = `flex-1 basis-[calc(50%-6px)] xl:basis-[calc(25%-9px)] rounded-[22px] p-[18px] min-h-[126px] min-w-0 ${i === 0 ? 'mg-kpi-hero mg-guilloche text-white bg-gradient-to-br from-[#2B3656] via-[#46598C] to-[#8FB4DF] shadow-[0_24px_50px_-24px_rgba(27,42,140,.7)]' : `mg-card-shadow border border-[#0F1A33]/6 ${item.tone ? TONE[item.tone] : 'bg-white'}`}`;
-            return item.go ? (
-              <Link
-                key={item.label}
-                href={`${base}/${item.go}`}
-                className={`${style} mg-press block hover:brightness-95`}
-              >
-                {inner}
-              </Link>
-            ) : (
-              <div key={item.label} className={style}>
-                {inner}
-              </div>
-            );
-          })}
-        </div>
-      );
+      return <Kpis block={block} base={base} />;
     case 'banner':
       return (
         <div

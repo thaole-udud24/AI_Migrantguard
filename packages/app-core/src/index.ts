@@ -43,5 +43,11 @@ export const SCREENS: Record<Role, Screen[]> = {
   operator: OPERATOR_SCREENS,
 };
 
+/** The icon of the screen a card leads to. */
+export const screenIcon = (slug?: string) =>
+  Object.values(SCREENS)
+    .flat()
+    .find((screen) => screen.slug === slug)?.icon;
+export * from './kpi-art.js';
 export const homeOf = (role: Role) => SCREENS[role][0]!.slug;
 export const findScreen = (role: Role, slug: string) => SCREENS[role].find((screen) => screen.slug === slug);

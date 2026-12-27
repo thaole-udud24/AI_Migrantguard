@@ -3,6 +3,8 @@
 /* Waves behind the top of the workspace. No z-index on the parent: dialogs live inside it. */
 .mg-wave-top {
   position: relative;
+  /* Without it the wave sits behind the page's own background and never shows. */
+  isolation: isolate;
 }
 .mg-wave-top::before {
   content: "";

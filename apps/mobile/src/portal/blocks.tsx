@@ -1,5 +1,6 @@
 import { Button, Sheet, styles as kit } from '../ui/kit';
 import { ChartView } from './charts';
+import { KpiArt } from './KpiArt';
 import { FieldInput } from './fields';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
@@ -118,14 +119,14 @@ export function BlockView({ block, role, onOutcome }: { block: Block } & Props) 
         <View style={[kit.wrap, { alignItems: 'stretch' }]}>
           {block.items.map((item, i) => {
             const hero = i === 0;
-            const ink = hero ? color.surface : item.tone ? TONE[item.tone].ink : color.ink;
+            const ink = hero ? color.surface : color.ink;
             return (
               <Pressable
                 key={item.label}
                 accessibilityRole={item.go ? 'link' : undefined}
                 disabled={!item.go}
                 onPress={() => item.go && router.push(hrefOf(role, item.go))}
-                style={[styles.kpi, !hero && item.tone && { backgroundColor: TONE[item.tone].bg }]}
+                style={styles.kpi}
               >
                 {hero && (
                   <LinearGradient
@@ -135,9 +136,10 @@ export function BlockView({ block, role, onOutcome }: { block: Block } & Props) 
                     style={StyleSheet.absoluteFill}
                   />
                 )}
-                <Text style={[kit.muted, { color: ink }]}>{item.label}</Text>
-                <Text style={[styles.kpiValue, { color: ink }]}>{item.value}</Text>
-                {!!item.hint && <Text style={[kit.muted, { color: ink }]}>{item.hint}</Text>}
+                <KpiArt hero={hero} index={i} go={item.go} label={item.label} ink={ink}>
+                  <Text style={[styles.kpiValue, { color: ink }]}>{item.value}</Text>
+                  {!!item.hint && <Text style={[kit.muted, { color: ink }]}>{item.hint}</Text>}
+                </KpiArt>
               </Pressable>
             );
           })}
