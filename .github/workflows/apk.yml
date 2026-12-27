@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [development]
-    paths: ['.github/workflows/apk.yml']
+    paths: ['.github/workflows/apk.yml', 'apps/mobile/**', 'package.json', 'pnpm-lock.yaml']
 
 permissions:
   contents: read
