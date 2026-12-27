@@ -24,7 +24,7 @@ Không có mô hình nào được huấn luyện từ đầu. Trợ lý không 
 
 Số đầy đủ, gồm cả hybrid, ở `reports/evaluation.md`; hai lần đánh giá trước ở `reports/evaluation-run1.md` và `evaluation-run2.md`.
 
-Câu hỏi tiếng Việt vẫn thường sai ở kết quả đầu tiên (khoảng 2 trên 3 câu), kể cả khi vượt ngưỡng. Trợ lý ghi rõ "có thể chưa đúng câu hỏi" bên cạnh trích dẫn.
+Câu hỏi tiếng Việt vẫn thường sai ở kết quả đầu tiên (khoảng 2 trên 3 câu), kể cả khi vượt ngưỡng. Trợ lý ghi rõ "có thể chưa đúng câu hỏi" bên cạnh trích dẫn. Web dịch câu hỏi tiếng Việt sang tiếng Anh bằng Gemini trước khi tìm: trên 28 câu trên, Recall@1 tăng từ 0,321 lên 0,393, MRR@10 từ 0,481 lên 0,530.
 
 ## Dữ liệu
 

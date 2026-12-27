@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { checkRateLimit, resetRateLimitsForTests, resetServerStoreForTests } from '../server-store';
-import { validateAndPrepareAttachments, verifyMagicBytes } from './attachments';
+import { readScans, validateAndPrepareAttachments, verifyMagicBytes } from './attachments';
 import { AiResponseCache, normalizeQueryForCache, routeAiQuery } from './cache-router';
 import {
   AiServiceError,
@@ -176,7 +176,7 @@ test('Layer 4 & 5: MCP tool registry RBAC, deterministic tools, and sliding-wind
   assert.equal(rl4.allowed, true);
 });
 
-test('Layer 6: 8-language distress, injection shield, PII redaction, output guardrail & multimodal magic bytes', () => {
+test('Layer 6: 8-language distress, injection shield, PII redaction, output guardrail & multimodal magic bytes', async () => {
   const store = resetServerStoreForTests();
   assert.equal(detectSafetyDistressMultilingual('Chủ giữ hộ chiếu của tôi'), true);
   assert.equal(detectSafetyDistressMultilingual('Employer confiscated my passport'), true);
@@ -249,6 +249,12 @@ test('Layer 6: 8-language distress, injection shield, PII redaction, output guar
   assert.equal(validAtt.attachments[1].kind, 'pdf');
   assert.equal(validAtt.attachments[2].kind, 'text');
   assert.ok(!validAtt.attachments[2].extractedText?.includes('worker@example.com'));
+
+  // With no local reader a picture is refused, and its bytes are dropped rather than sent on.
+  const reader = process.env.AI_SEARCH_URL;
+  delete process.env.AI_SEARCH_URL;
+  assert.ok(await readScans(validAtt.attachments));
+  if (reader) process.env.AI_SEARCH_URL = reader;
 
   const badMime = validateAndPrepareAttachments([
     { name: 'script.html', mimeType: 'text/html', dataBase64: Buffer.from('<script>').toString('base64') },

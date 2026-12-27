@@ -32,9 +32,9 @@ export interface PreparedAttachment {
   kind: 'image' | 'pdf' | 'text';
   byteSize: number;
   sha256: string;
-  /** Clean base64 payload (without data: prefix) for multimodal Gemini image/document parts. */
+  /** A picture or PDF, held only until the local reader has turned it into text. */
   base64Data?: string;
-  /** Redacted plain text extracted from UTF-8 text/markdown/csv attachments. */
+  /** The text that may go to the model: from a text file, or read off a picture or PDF. */
   extractedText?: string;
   piiRedactedCount: number;
 }
@@ -104,7 +104,7 @@ export function verifyMagicBytes(buf: Buffer, mimeType: SupportedAttachmentMime)
 
 /**
  * Validate, magic-byte check, fingerprint (SHA-256), and prepare ephemeral attachments
- * for multimodal OCR & contract analysis.
+ * for contract analysis.
  * Zero files are ever written to disk (strict Z0 ephemeral processing).
  */
 export function validateAndPrepareAttachments(raw: unknown): AttachmentValidationResult {
@@ -251,4 +251,35 @@ export function validateAndPrepareAttachments(raw: unknown): AttachmentValidatio
   }
 
   return { ok: true, attachments: prepared, totalBytes };
+}
+
+/**
+ * Turns pictures and PDFs into masked text with the local reader (ml/serve.py), so the originals
+ * never reach the model provider. Returns why it could not, and then nothing may be sent.
+ */
+export async function readScans(attachments: PreparedAttachment[]): Promise<string | null> {
+  const base = process.env.AI_SEARCH_URL;
+  for (const file of attachments) {
+    if (!file.base64Data) continue;
+    const failed = `Chưa đọc được tệp "${file.name}" trên máy chủ. Hãy dán nội dung dạng chữ.`;
+    if (!base) return failed;
+    try {
+      const res = await fetch(`${base}/read`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ image: file.base64Data }),
+        signal: AbortSignal.timeout(90_000),
+      });
+      const text = res.ok ? ((await res.json()) as { text?: unknown }).text : null;
+      if (typeof text !== 'string' || !text.trim()) return failed;
+      if (detectPromptInjection(text).flagged)
+        return 'Phát hiện chỉ thị hệ thống bất thường bên trong tệp đính kèm.';
+      file.extractedText = text.slice(0, MAX_TEXT_ATTACHMENT_CHARS);
+    } catch {
+      return failed;
+    } finally {
+      delete file.base64Data;
+    }
+  }
+  return null;
 }

@@ -30,25 +30,12 @@ export function buildMultimodalUserContent(
   const parts: Array<Record<string, unknown>> = [{ type: 'text', text: userPrompt }];
   let hasTextAttachment = false;
   for (const att of attachments) {
-    if (att.kind === 'image' && att.base64Data) {
-      parts.push({
-        type: 'image',
-        data: att.base64Data,
-        mime_type: att.mimeType,
-      });
-    } else if (att.kind === 'pdf' && att.base64Data) {
-      parts.push({
-        type: 'document',
-        data: att.base64Data,
-        mime_type: 'application/pdf',
-      });
-    } else if (att.kind === 'text' && att.extractedText) {
-      hasTextAttachment = true;
-      parts.push({
-        type: 'text',
-        text: `<attached_document name="${att.name}" mime="${att.mimeType}" sha256="${att.sha256}">\n${att.extractedText}\n</attached_document>`,
-      });
-    }
+    if (!att.extractedText) continue;
+    hasTextAttachment = true;
+    parts.push({
+      type: 'text',
+      text: `<attached_document name="${att.name}" mime="${att.mimeType}" sha256="${att.sha256}">\n${att.extractedText}\n</attached_document>`,
+    });
   }
   if (!hasTextAttachment && standaloneContractSnippet && standaloneContractSnippet.trim().length > 0) {
     parts.push({
@@ -74,7 +61,7 @@ export function buildDeterministicFallback(params: {
       ...params.chunks.slice(0, 3).map((c) => `• ${c.title}: ${c.text} (${c.sourceCitation}).`),
       params.shortfallSummary ? `• Payroll context: ${params.shortfallSummary}` : '',
       params.hasAttachments
-        ? '• Attached document SHA-256 fingerprint verified locally. Live AI OCR is unavailable right now — review extracted text or configure the server Gemini API key for image/PDF OCR.'
+        ? '• The attached document was checked, but the AI answer is unavailable right now — please try again later.'
         : '',
       'Safe next step: keep sealed SHA-256 evidence on your device, send a polite written question to HR, or share a time-limited 14-day grant with a verified specialist.',
     ]
@@ -87,7 +74,7 @@ export function buildDeterministicFallback(params: {
     ...params.chunks.slice(0, 3).map((c) => `• ${c.title}: ${c.text} (${c.sourceCitation}).`),
     params.shortfallSummary ? `• Ngữ cảnh đối chiếu hiện tại: ${params.shortfallSummary}` : '',
     params.hasAttachments
-      ? '• Tệp đính kèm đã được kiểm tra định dạng và băm vân tay SHA-256 tạm thời (không lưu máy chủ). Dịch vụ OCR AI trực tiếp hiện tạm gián đoạn — vui lòng thử lại sau hoặc kiểm tra cấu hình khóa API trên máy chủ.'
+      ? '• Tệp đính kèm đã được kiểm tra định dạng và băm vân tay SHA-256 tạm thời (không lưu máy chủ). Trợ lý AI hiện tạm gián đoạn — vui lòng thử lại sau.'
       : '',
     'Bước tiếp theo an toàn: lưu bằng chứng vào Kho cục bộ (Z0), gửi câu hỏi lịch sự bằng văn bản cho Nhân sự, hoặc mở quyền chia sẻ có hạn 14 ngày cho chuyên viên đã xác minh.',
   ]

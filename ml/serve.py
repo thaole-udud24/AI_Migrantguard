@@ -89,17 +89,19 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(503, {"error": "document reader not installed"})
         try:
             size = int(self.headers.get("content-length", 0))
-            if not 0 < size <= 6_000_000:
+            if not 0 < size <= 11_200_000:
                 return self.reply(413, {"error": "body too large or empty"})
             image = base64.b64decode(json.loads(self.rfile.read(size))["image"], validate=True)
         except (ValueError, KeyError, TypeError):
             return self.reply(400, {"error": "expected {image}"})
         try:
             with mask_lock:
-                fields = reader(image)
+                text, fields = reader(image)
+                # Only masked text leaves this service; without the masking model there is none.
+                text = mask(text[:24_000])[0] if mask else None
         except Exception as error:  # a broken picture must not stop the service
             return self.reply(422, {"error": type(error).__name__})
-        self.reply(200, {"fields": fields})
+        self.reply(200, {"fields": fields, "text": text})
 
     def do_mask(self):
         # The text is never logged.

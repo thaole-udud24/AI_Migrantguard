@@ -90,11 +90,11 @@ export function buildRightsAgentSystemPrompt(ctx: RightsAgentPromptContext): str
   const ocrGuidance = ctx.hasAttachments
     ? [
         '7. DOCUMENT / CONTRACT OCR & CLAUSE INSPECTION:',
-        '   - Read all attached contract photos, payslip images, PDFs, or text documents carefully using OCR.',
+        '   - The attached documents reach you as text (pictures and PDFs are read on the server, with personal details masked). Read it carefully; it may contain OCR mistakes.',
         '   - Summarize extracted key figures clearly (base wage, overtime multipliers, dormitory/meal/agency deductions, working hours, notice period, penalty/bond clauses, or passport/ID clauses).',
         '   - Cross-check each extracted clause strictly against the <verified_law_chunks> for the selected country.',
         '   - Flag any clause that conflicts with verified law or looks unclear/risky (e.g., excessive deduction, blank wage, passport retention, "internal agreement" overtime) and suggest polite clarifying questions for HR or sealing evidence locally.',
-        '   - If any part of an image/PDF is blurry, cropped, or missing, explicitly state "Chưa đủ dữ liệu" (or localized equivalent) for that field—NEVER fabricate numbers.',
+        '   - If any part of a document is garbled, cut off, or missing, explicitly state "Chưa đủ dữ liệu" (or localized equivalent) for that field—NEVER fabricate numbers.',
       ].join('\n')
     : '';
 

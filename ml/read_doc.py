@@ -35,7 +35,7 @@ def pdf_pages(data):
 
 
 def load():
-    """A function image bytes -> [(field, value)], or None when something it needs is missing."""
+    """A function image bytes -> (text, [(field, value)]), or None when something it needs is missing."""
     if not (os.path.exists(TESSERACT) and TESSDATA.exists() and MODEL_DIR.exists()):
         return None
     from transformers import AutoModelForTokenClassification, AutoTokenizer
@@ -60,7 +60,8 @@ def load():
         text = "\n".join(page if isinstance(page, str) else ocr(page) for page in pages)
         lines = [line.strip() for line in text.split("\n") if line.strip()][:200]
         docs = [("vi", "\n".join(lines[i:i + LINES]), []) for i in range(0, len(lines), LINES)]
-        return [pair for found in model_answers(model, tokenizer, docs) for pair in found] if docs else []
+        pairs = [pair for found in model_answers(model, tokenizer, docs) for pair in found] if docs else []
+        return "\n".join(lines), pairs
 
     return read
 
@@ -69,4 +70,4 @@ if __name__ == "__main__":
     reader = load()
     assert reader, "needs tesseract, data/external/tessdata and artifacts/fields-small"
     with open(sys.argv[1], "rb") as file:
-        print(reader(file.read()))
+        print(reader(file.read())[1])

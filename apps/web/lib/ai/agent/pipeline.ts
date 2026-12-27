@@ -1,6 +1,6 @@
 // The rights agent pipeline. Each layer is one step here; details live in sibling modules.
 import { NextRequest, NextResponse } from 'next/server';
-import { validateAndPrepareAttachments } from '@/lib/ai/attachments';
+import { readScans, validateAndPrepareAttachments } from '@/lib/ai/attachments';
 import { routeAiQuery, type RouteTier } from '@/lib/ai/cache-router';
 import { estimateTokens, getGeminiClient } from '@/lib/ai/client';
 import { maskPii } from '@/lib/ai/mask';
@@ -92,6 +92,9 @@ export async function handleAgentRequest(req: NextRequest) {
     attachments,
     rateLimit: rl,
   };
+  const unread = await readScans(attachments);
+  if (unread) return jsonResponse({ error: unread }, 400);
+
   const store = getServerStore();
   const disclaimer = LOCALIZED_DISCLAIMERS[lang] ?? LOCALIZED_DISCLAIMERS.vi;
 
@@ -99,7 +102,7 @@ export async function handleAgentRequest(req: NextRequest) {
   const fullContractContext = [
     contractSnippet,
     attachments
-      .filter((a) => a.kind === 'text' && a.extractedText)
+      .filter((a) => a.extractedText)
       .map((a) => `[Document: ${a.name}]\n${a.extractedText}`)
       .join('\n\n'),
   ]
@@ -277,8 +280,12 @@ export async function handleAgentRequest(req: NextRequest) {
     systemInstruction,
     userContentParts: buildMultimodalUserContent(userPromptText, attachments, piiContract.redactedText),
     inputTokens:
-      estimateTokens(systemInstruction + userPromptText + piiContract.redactedText) +
-      attachments.filter((a) => a.kind !== 'text').length * 600,
+      estimateTokens(
+        systemInstruction +
+          userPromptText +
+          piiContract.redactedText +
+          attachments.map((a) => a.extractedText ?? '').join(''),
+      ),
     lawPackVersion: approvedLawPack.version,
     lawPackLabel,
     disclaimer,
