@@ -39,7 +39,7 @@ jobs:
         shell: bash
         run: |
           ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a 2>&1 | tee build.log || {
-            why=$(grep -A12 -E '^\* What went wrong|^error:|^e: |Error: ' build.log | head -n 60)
+            why=$(grep -E 'error:|error [A-Z]|ninja: |FAILED:|What went wrong|Execution failed' -A2 build.log | cut -c1-240 | grep -vE 'Building CXX' | head -n 30)
             echo "::error::${why//$'\n'/%0A}"
             exit 1
           }
