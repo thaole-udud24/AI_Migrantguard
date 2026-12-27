@@ -194,4 +194,7 @@ export const PART18: Record<string, string> = {
   'ngưỡng k = {0}': 'threshold k = {0}',
   'Đang trả lời câu trước, chờ một chút.': 'Still answering the previous question, please wait.',
   'Trợ lý chưa trả về nội dung. Hãy hỏi lại.': 'The assistant returned nothing. Please ask again.',
+  'Ngày nghỉ lễ': 'Public holiday',
+  'Bản chạy thử này không mã hóa được kho. Chỉ lưu dữ liệu giả.':
+    'This preview cannot encrypt the vault. Keep only made-up data in it.',
 };

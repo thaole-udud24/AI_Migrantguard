@@ -19,6 +19,7 @@ export const shiftFields: Field[] = [
   { key: 'date', label: 'Ngày', type: 'date', required: true },
   { key: 'start', label: 'Giờ vào', type: 'time', required: true },
   { key: 'end', label: 'Giờ ra', type: 'time', required: true },
+  { key: 'holiday', label: 'Ngày nghỉ lễ', type: 'bool' },
   { key: 'note', label: 'Ghi chú' },
 ];
 

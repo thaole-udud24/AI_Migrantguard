@@ -42,15 +42,50 @@ export interface PayLine {
   unit?: 'hours';
 }
 
-/** Overtime hours in the shift log for "Tháng 11/2026"; null when nothing was logged that month. */
-export function loggedOvertime(shifts: Row[], period: unknown): number | null {
+// shortcut: night is 22:00 to 06:00; take it from the country's rules when one differs.
+const NIGHTS = [
+  [0, 6 * 60],
+  [22 * 60, 30 * 60],
+  [46 * 60, 48 * 60],
+] as const;
+
+export interface Overtime {
+  /** All overtime hours, including the two below. */
+  total: number;
+  /** Overtime that falls at night on an ordinary day. */
+  night: number;
+  /** Every hour of a shift marked as a holiday. */
+  holiday: number;
+}
+
+/** Overtime in the shift log for "Tháng 11/2026"; null when nothing was logged that month. */
+export function loggedOvertime(shifts: Row[], period: unknown): Overtime | null {
   const match = /(\d{1,2})\/(\d{4})/.exec(String(period ?? ''));
   if (!match) return null;
   const month = `/${match[1]!.padStart(2, '0')}/${match[2]}`;
-  const inMonth = shifts.filter((shift) => String(shift.date ?? '').endsWith(month));
-  // shortcut: overtime is every hour past the standard day; night and holiday rates need their own rules.
-  const { days, overtime } = hoursSummary(inMonth);
-  return days ? overtime : null;
+  const sum: Overtime = { total: 0, night: 0, holiday: 0 };
+  let days = 0;
+  for (const shift of shifts) {
+    if (!String(shift.date ?? '').endsWith(month)) continue;
+    const hours = shiftHours(String(shift.start ?? ''), String(shift.end ?? ''));
+    if (hours === null) continue;
+    days += 1;
+    if (shift.holiday === true) {
+      sum.total += hours;
+      sum.holiday += hours;
+      continue;
+    }
+    const extra = Math.max(0, hours - STANDARD_DAY);
+    // Overtime is the end of the shift, so that is the part checked against the night.
+    const start = minutes(String(shift.start))!;
+    let end = minutes(String(shift.end))!;
+    if (end <= start) end += 24 * 60;
+    const from = end - extra * 60;
+    const night = NIGHTS.reduce((m, [a, b]) => m + Math.max(0, Math.min(end, b) - Math.max(from, a)), 0);
+    sum.total += extra;
+    sum.night += night / 60;
+  }
+  return days ? sum : null;
 }
 
 /**
@@ -66,21 +101,38 @@ export function checkPay(payslip: Row, contract: Row, rules: Row[], shifts: Row[
   const otHours = n(payslip, 'otHours');
   const paidOt = n(payslip, 'otPay');
   const hourly = n(contract, 'hourly') || null;
-  const otRate = n(
-    rules.find((rule) => rule.code === 'OT_01' && rule.status === 'Đang dùng'),
-    'value',
-  );
+  const rate = (code: string) =>
+    n(
+      rules.find((rule) => rule.code === code && rule.status === 'Đang dùng'),
+      'value',
+    );
   const maxHousing = n(
     rules.find((rule) => rule.code === 'KHAU_TRU_01' && rule.status !== 'Bản nháp'),
     'value',
   );
   const housing = n(payslip, 'housing');
 
-  const otPayFor = (hours: number | null) =>
-    hours !== null && hourly !== null && otRate !== null
-      ? calcPayMinor(Math.round(hourly * 100), hours * 60, otRate * 10000)! / 100
-      : null;
-  const expectedOt = otPayFor(otHours);
+  /** Hours per rule code; a kind of hour with no approved rate leaves the total unknown, never guessed. */
+  const otPayFor = (parts: [string, number][] | null) => {
+    if (!parts || hourly === null) return null;
+    let total = 0;
+    for (const [code, hours] of parts) {
+      const multiplier = rate(code);
+      if (multiplier === null) return null;
+      total += calcPayMinor(Math.round(hourly * 100), hours * 60, multiplier * 10000)!;
+    }
+    return total / 100;
+  };
+  const byKind = ({ total, night, holiday }: Overtime): [string, number][] => {
+    const parts: [string, number][] = [['OT_01', total - night - holiday]];
+    if (night) parts.push(['OT_DEM', night]);
+    if (holiday) parts.push(['OT_LE', holiday]);
+    return parts;
+  };
+  const logged = loggedOvertime(shifts, payslip.period);
+  const ordinary: [string, number][] | null = otHours === null ? null : [['OT_01', otHours]];
+  // The log says what kind the payslip's hours were only when the two agree on how many there are.
+  const expectedOt = otPayFor(logged && otHours === logged.total ? byKind(logged) : ordinary);
   const equal = (expected: number | null, paid: number | null): CheckStatus =>
     expected === null || paid === null
       ? 'Chưa đủ dữ liệu'
@@ -90,10 +142,9 @@ export function checkPay(payslip: Row, contract: Row, rules: Row[], shifts: Row[
   const maxDeduction = base !== null && maxHousing !== null ? (base * maxHousing) / 100 : null;
 
   const meal = n(payslip, 'meal') ?? 0;
-  const logged = loggedOvertime(shifts, payslip.period);
   // What should reach the worker: logged hours count before the payslip's, and only the lawful
   // part of the housing deduction is taken off.
-  const owedOt = otPayFor(logged ?? otHours);
+  const owedOt = otPayFor(logged ? byKind(logged) : ordinary);
   const owed =
     base !== null && owedOt !== null && housing !== null && maxDeduction !== null
       ? base + owedOt + meal - Math.min(housing, maxDeduction)
@@ -121,9 +172,9 @@ export function checkPay(payslip: Row, contract: Row, rules: Row[], shifts: Row[
     { item: 'Phụ cấp ăn', expected: null, paid: n(payslip, 'meal'), status: 'Chưa đủ dữ liệu' },
     {
       item: 'Giờ làm thêm theo nhật ký',
-      expected: logged,
+      expected: logged?.total ?? null,
       paid: otHours,
-      status: equal(logged, otHours),
+      status: equal(logged?.total ?? null, otHours),
       unit: 'hours',
     },
     { item: 'Thực lĩnh ghi trên phiếu', expected: slipOt, paid: net, status: equal(slipOt, net) },

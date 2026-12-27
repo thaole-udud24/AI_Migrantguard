@@ -1,4 +1,5 @@
 import type { EvidenceItem } from '@migrantguard/domain';
+import { renderLang } from '@migrantguard/app-core';
 import { formatDate } from '@migrantguard/i18n';
 import { color } from '@migrantguard/ui-tokens';
 import { Redirect, useRouter } from 'expo-router';
@@ -8,6 +9,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AddEvidenceSheet, KINDS } from '../features/evidence/AddEvidenceSheet';
 import { useEvidence } from '../features/evidence/useEvidence';
 import { usePortal } from '../portal/store';
+import { vaultEncrypted } from '../storage';
 import { t } from '../t';
 import { Button, IconButton, Sheet, styles as kit } from '../ui/kit';
 
@@ -33,6 +35,13 @@ export default function Vault() {
           label="Quay lại"
           onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
         />
+        {items && !vaultEncrypted && (
+          <View style={kit.card}>
+            <Text style={kit.text} accessibilityRole="alert">
+              Bản chạy thử này không mã hóa được kho. Chỉ lưu dữ liệu giả.
+            </Text>
+          </View>
+        )}
         <Button label={t('app_evidenceAdd')} onPress={() => setAdding(true)} />
         {failed && (
           <View style={kit.card}>
@@ -50,7 +59,7 @@ export default function Vault() {
                   {gone ? t('app_evidenceDeleted') : item.title}
                 </Text>
                 <Text style={kit.muted}>
-                  {t(KINDS[item.category])} · {formatDate(item.capturedAt, 'vi')}
+                  {t(KINDS[item.category])} · {formatDate(item.capturedAt, renderLang())}
                 </Text>
                 {!gone && item.payload !== '' && <Text style={kit.muted}>{item.payload}</Text>}
               </View>

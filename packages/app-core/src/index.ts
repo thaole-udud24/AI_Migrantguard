@@ -20,7 +20,7 @@ export {
   ratesDate,
   tr,
 } from './i18n/index.js';
-export { setRenderLang, translateProps } from './i18n/render.js';
+export { renderLang, setRenderLang, translateProps } from './i18n/render.js';
 export {
   createRemote,
   type Account,

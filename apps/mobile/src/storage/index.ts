@@ -11,7 +11,9 @@ export const keyValue = {
   set: (key: string, value: string): void => Storage.setItemSync(key, value),
 };
 
-// shortcut: SQLCipher needs a development build; Expo Go ignores the key and stores plain SQLite.
+/** False in Expo Go, which has no SQLCipher and silently stores plain SQLite. */
+export let vaultEncrypted = true;
+
 async function openEvidence(): Promise<EvidenceStore> {
   let key = await SecureStore.getItemAsync('mg_db_key');
   if (!key) {
@@ -20,6 +22,7 @@ async function openEvidence(): Promise<EvidenceStore> {
   }
   const db = await SQLite.openDatabaseAsync('evidence.db');
   await db.execAsync(`PRAGMA key = "x'${key}'"`);
+  vaultEncrypted = Boolean(await db.getFirstAsync('PRAGMA cipher_version'));
   return sqliteEvidenceStore(db);
 }
 

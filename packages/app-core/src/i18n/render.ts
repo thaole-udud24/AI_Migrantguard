@@ -5,6 +5,9 @@ import { tr, type SupportedLang } from './index.js';
 let lang: SupportedLang = 'vi';
 const cache = new Map<string, string>();
 
+/** The language on screen, for text that is looked up by key instead. */
+export const renderLang = (): SupportedLang => lang;
+
 export function setRenderLang(next: SupportedLang): void {
   if (next !== lang) cache.clear();
   lang = next;
