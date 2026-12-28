@@ -2,12 +2,12 @@
 
 ## Cái gì là của ai
 
-| Thành phần | Nguồn gốc |
-| --- | --- |
-| `intfloat/multilingual-e5-small` | Mô hình nền do bên thứ ba huấn luyện sẵn (giấy phép MIT) |
-| `artifacts/e5-small-twlabour`, `...-q` | Hai bản **tinh chỉnh** của mô hình nền, huấn luyện tại máy này |
-| BM25 (`common.py`) | Thuật toán tìm theo từ khóa, không huấn luyện |
-| Gemini (nếu đặt `GEMINI_API_KEY`) | API bên ngoài, viết câu trả lời từ quy tắc và trích đoạn đã tìm; bật khi có khóa |
+| Thành phần                             | Nguồn gốc                                                                        |
+| -------------------------------------- | -------------------------------------------------------------------------------- |
+| `intfloat/multilingual-e5-small`       | Mô hình nền do bên thứ ba huấn luyện sẵn (giấy phép MIT)                         |
+| `artifacts/e5-small-twlabour`, `...-q` | Hai bản **tinh chỉnh** của mô hình nền, huấn luyện tại máy này                   |
+| BM25 (`common.py`)                     | Thuật toán tìm theo từ khóa, không huấn luyện                                    |
+| Gemini (nếu đặt `GEMINI_API_KEY`)      | API bên ngoài, viết câu trả lời từ quy tắc và trích đoạn đã tìm; bật khi có khóa |
 
 Không có mô hình nào được huấn luyện từ đầu. Trợ lý không tự sinh điều luật: nó trích nguyên văn điều tìm được.
 
@@ -15,16 +15,22 @@ Không có mô hình nào được huấn luyện từ đầu. Trợ lý không 
 
 **`e5-small-twlabour-q`**: mô hình nền được tinh chỉnh trên cặp (câu hỏi, điều luật). `evaluate.py` chọn mô hình có MRR@10 cao nhất trên bộ câu hỏi:
 
-| Phép đo | Mô hình gốc | Tinh chỉnh v1 (ghép Anh–Trung) | Tinh chỉnh theo câu hỏi |
-| --- | --- | --- | --- |
-| Câu hỏi tiếng Anh (28), MRR@10 | 0,579 | 0,355 | **0,682** |
-| Câu hỏi tiếng Việt (28), MRR@10 | 0,306 | 0,314 | **0,481** |
-| Câu hỏi tiếng Việt, Recall@1 | 0,179 | 0,214 | **0,321** |
-| Điều tiếng Anh tìm điều tiếng Trung, luật chưa học (504), Recall@1 | 0,318 | **0,960** | 0,865 |
+| Phép đo                                                            | Mô hình gốc | Tinh chỉnh v1 (ghép Anh–Trung) | Tinh chỉnh theo câu hỏi |
+| ------------------------------------------------------------------ | ----------- | ------------------------------ | ----------------------- |
+| Câu hỏi tiếng Anh (28), MRR@10                                     | 0,579       | 0,355                          | **0,682**               |
+| Câu hỏi tiếng Việt (28), MRR@10                                    | 0,306       | 0,314                          | **0,481**               |
+| Câu hỏi tiếng Việt, Recall@1                                       | 0,179       | 0,214                          | **0,321**               |
+| Điều tiếng Anh tìm điều tiếng Trung, luật chưa học (504), Recall@1 | 0,318       | **0,960**                      | 0,865                   |
 
 Số đầy đủ, gồm cả hybrid, ở `reports/evaluation.md`; hai lần đánh giá trước ở `reports/evaluation-run1.md` và `evaluation-run2.md`.
 
 Câu hỏi tiếng Việt vẫn thường sai ở kết quả đầu tiên (khoảng 2 trên 3 câu), kể cả khi vượt ngưỡng. Trợ lý ghi rõ "có thể chưa đúng câu hỏi" bên cạnh trích dẫn. Web dịch câu hỏi tiếng Việt sang tiếng Anh bằng Gemini trước khi tìm: trên 28 câu trên, Recall@1 tăng từ 0,321 lên 0,393, MRR@10 từ 0,481 lên 0,530.
+
+## Bộ câu chuẩn
+
+`python eval_golden.py` chấm mô hình đang chạy trên `data/benchmark/golden.tsv` và ghi `reports/golden.md`: 67 câu có đáp án, 20 câu phải từ chối. Bộ này không dùng để huấn luyện hay chọn ngưỡng. Lệnh dừng nếu file mô hình khác mã băm trong `registry.json`; sau khi huấn luyện lại, chạy với `--register`.
+
+Lần đo ngày 28/12/2026 (câu tiếng Việt): đúng ở kết quả đầu 36%, đúng trong 3 kết quả 52%. Câu gần chủ đề nhưng kho không có chỉ bị từ chối 42%. Phép đo không tính bước web dịch câu hỏi sang tiếng Anh.
 
 ## Dữ liệu
 

@@ -9,3 +9,5 @@ logs/
 artifacts/checkpoints/
 artifacts/index.npy
 data/external/
+handoff/
+handoff.zip
