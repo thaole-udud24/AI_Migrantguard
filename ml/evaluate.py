@@ -3,6 +3,7 @@
     python evaluate.py      # writes reports/evaluation.json and reports/evaluation.md
 """
 import hashlib, json, time
+from pathlib import Path
 
 import numpy as np
 from sentence_transformers import SentenceTransformer
@@ -14,6 +15,11 @@ OFF_TOPIC = [
     "Cách nấu phở bò ngon?", "Thời tiết ngày mai thế nào?", "Đội nào vô địch World Cup?", "Gợi ý phim hay cuối tuần",
     "Cách giảm cân nhanh", "Giá vàng hôm nay bao nhiêu?", "How do I cook beef noodle soup?", "Recommend a good movie",
     "What is the capital of France?", "How to train a puppy", "Best phone under 300 dollars", "Write me a love poem",
+    # Close to the subject but not in the corpus. None of these may repeat a golden.tsv question.
+    "Luật lao động Malaysia quy định giờ làm ra sao?", "Xin việc ở Đức cần bằng cấp gì?", "Thủ tục đăng ký kết hôn với người Đài Loan",
+    "Làm hộ chiếu mới ở Việt Nam mất bao lâu?", "Thuế nhập khẩu hàng gửi về quê", "Mở tài khoản ngân hàng cần giấy tờ gì?",
+    "Vé máy bay Đài Trung về Hà Nội dịp Tết", "Khám răng ở Đài Loan hết bao nhiêu tiền?",
+    "What are the working hour rules in Singapore?", "How do I get a green card?",
 ]
 
 corpus = read("processed/corpus.jsonl")
@@ -22,6 +28,10 @@ ids = [r["id"] for r in corpus]
 
 MODELS = {"pretrained": BASE_MODEL, "finetuned": str(TUNED), "questions": str(TUNED_Q)}
 NAMES = {"pretrained": "e5-small", "finetuned": "e5-small-twlabour", "questions": "e5-small-twlabour-q"}
+# A second round on more questions (train_questions.py --out e5-small-twlabour-q2), when it has been trained.
+if (ROOT / "artifacts/e5-small-twlabour-q2").exists():
+    MODELS["questions2"] = str(ROOT / "artifacts/e5-small-twlabour-q2")
+    NAMES["questions2"] = "e5-small-twlabour-q2"
 
 
 def per_article(scores, owner):
@@ -54,6 +64,9 @@ def main():
     lexical = [rank(per_article(np.array(bm25.scores(q["query"])), owner)) for q in questions]
 
     systems, cross, latency, served = {"bm25": lexical}, {}, {}, {}
+    # A tuned model that was not trained or copied here is left out.
+    for name in [n for n, path in MODELS.items() if n != "pretrained" and not Path(path).exists()]:
+        del MODELS[name]
     for name, path in MODELS.items():
         model = SentenceTransformer(path, device="cpu")
         model.max_seq_length = 256
@@ -106,11 +119,14 @@ def main():
     (ROOT / "reports").mkdir(exist_ok=True)
     (ROOT / "reports/evaluation.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
     path = MODELS[best]
+    # Keeps the file hashes of eval_golden.py --register; they are checked again there.
+    old = json.loads((ROOT / "artifacts/registry.json").read_text(encoding="utf-8"))
     (ROOT / "artifacts/registry.json").write_text(json.dumps({
         "version": f"{NAMES[best]}-{served[best]['digest']}",
         "model": path if best == "pretrained" else f"artifacts/{NAMES[best]}",
         "kind": "pretrained by a third party, not tuned" if best == "pretrained" else "fine-tuned from " + BASE_MODEL,
         "threshold": refusal["threshold"],
+        "files": old.get("files", {}),
     }, indent=2), encoding="utf-8")
     columns = ["recall@1", "recall@5", "recall@10", "precision@5", "f1@5", "mrr@10", "ndcg@10"]
     table = lambda rows: "\n".join(
