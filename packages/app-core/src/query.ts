@@ -64,6 +64,10 @@ export function validate(fields: Field[], values: Values): Record<string, string
     }
     if (field.type === 'date' && !/^\d{2}\/\d{2}(\/\d{4})?$/.test(text))
       errors[field.key] = 'Dạng ngày/tháng/năm';
+    if (field.type === 'month' && !/^(0[1-9]|1[0-2])\/\d{4}$/.test(text))
+      errors[field.key] = 'Dạng tháng/năm';
+    if (field.type === 'period' && !/^Tháng (0[1-9]|1[0-2])\/\d{4}$/.test(text))
+      errors[field.key] = 'Ví dụ: Tháng 12/2026';
     if (field.type === 'time' && !/^([01]?\d|2[0-3]):[0-5]\d$/.test(text))
       errors[field.key] = 'Dạng giờ:phút';
     if (field.type === 'email' && !/^([^@\s]+@[^@\s]+\.[^@\s]+|\+?\d{8,15})$/.test(text))

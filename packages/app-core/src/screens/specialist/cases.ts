@@ -103,6 +103,7 @@ export const khongGian: Screen = {
 export const phanCong: Screen = {
   slug: 'phan-cong',
   title: 'Phân công, ưu tiên và chuyển ca',
+  menu: 'Phân công ca',
   group: 'Xử lý ca',
   icon: 'users',
   build: (ctx) => [

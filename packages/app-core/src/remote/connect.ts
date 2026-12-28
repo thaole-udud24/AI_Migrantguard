@@ -1,4 +1,5 @@
 // What a signed-in server account gets on both web and app.
+import { payContext } from '../assistant.js';
 import { workCountry } from '../law.js';
 import type { Ctx } from '../context.js';
 import { langOf } from '../i18n/index.js';
@@ -33,6 +34,7 @@ export function startServerSync(
   else sources.push(caseSource(remote.call, role, warn));
   const mirrors: Mirror[] = [];
   let stopped = false;
+  let failed = false;
   // Once this person is no longer signed in, nothing in the store is theirs to send.
   const owner = currentSession(store)?.email;
   const active = () => currentSession(store)?.email === owner;
@@ -43,10 +45,13 @@ export function startServerSync(
           if (stopped) m.stop();
           else mirrors.push(m);
         },
-        (error: unknown) => warn(`Không tải được dữ liệu: ${messageOf(error)}`),
+        (error: unknown) => {
+          failed = true;
+          warn(`Không tải được dữ liệu: ${messageOf(error)}`);
+        },
       ),
     ),
-  );
+  ).then(() => !failed);
   return {
     ready,
     idle: async () => {
@@ -120,7 +125,15 @@ export function connectBlocks(
               const reply = ctx.db.insert('chat', { from: 'them', text: 'Đang tra cứu nguồn…', source: '' });
               const country = workCountry(ctx.db);
               remote
-                .ask(question.trim(), langOf(ctx.db), country)
+                .ask(
+                  question.trim(),
+                  langOf(ctx.db),
+                  country,
+                  payContext(
+                    ctx.db.get('contracts', 'contract'),
+                    String(ctx.db.get('settings', 'settings')?.recordCurrency || 'VND'),
+                  ),
+                )
                 .then(
                   (answer) => {
                     const text = answer.text.trim() || 'Trợ lý chưa trả về nội dung. Hãy hỏi lại.';

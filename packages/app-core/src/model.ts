@@ -7,7 +7,19 @@ export type Tone = 'blue' | 'teal' | 'amber' | 'rose' | 'grey' | 'violet';
 export interface Field {
   key: string;
   label: string;
-  type?: 'text' | 'number' | 'date' | 'time' | 'select' | 'bool' | 'textarea' | 'password' | 'email' | 'file';
+  type?:
+    | 'text'
+    | 'number'
+    | 'date'
+    | 'month'
+    | 'period'
+    | 'time'
+    | 'select'
+    | 'bool'
+    | 'textarea'
+    | 'password'
+    | 'email'
+    | 'file';
   options?: string[];
   required?: boolean;
   min?: number;
@@ -72,7 +84,16 @@ type BlockKind =
   | {
       type: 'kpis';
       /** `sample`: an illustrative figure, hidden from a signed-in account. */
-      items: { label: string; value: string; hint?: string; tone?: Tone; go?: string; sample?: boolean }[];
+      items: {
+        label: string;
+        value: string;
+        hint?: string;
+        tone?: Tone;
+        go?: string;
+        sample?: boolean;
+        /** Past figures behind this one, oldest first: drawn as its small line. Never made up. */
+        trend?: number[];
+      }[];
     }
   | {
       type: 'table';
@@ -100,6 +121,8 @@ type BlockKind =
   | {
       type: 'chart';
       title: string;
+      /** Currency or unit of the figures. */
+      unit?: string;
       chart: 'bars' | 'line' | 'donut';
       labels: string[];
       series: { name: string; values: (number | null)[] }[];
@@ -134,6 +157,9 @@ type BlockKind =
       send: (text: string) => Outcome | void;
       placeholder: string;
       actions?: Action[];
+      /** Shown while there is no message yet. */
+      intro?: string;
+      suggestions?: string[];
     };
 
 /** `sample`: illustrative content, hidden from a signed-in account. */

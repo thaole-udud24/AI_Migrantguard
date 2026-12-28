@@ -24,6 +24,7 @@ const sourceFields: Field[] = [
 export const nguonLuat: Screen = {
   slug: 'nguon-luat',
   title: 'Nguồn luật, quốc gia và hành lang di cư',
+  menu: 'Nguồn luật',
   group: 'Tri thức',
   icon: 'scale',
   build: (ctx) => [

@@ -10,6 +10,7 @@ import { activeCase, expiring, openCases, select } from './common.js';
 export const xacMinh: Screen = {
   slug: 'xac-minh-tu-cach',
   title: 'Xác minh tư cách chuyên viên',
+  menu: 'Xác minh tư cách',
   group: 'Tổ chức',
   icon: 'shield',
   build: (ctx) => {
@@ -80,6 +81,7 @@ export const xacMinh: Screen = {
 export const yKien: Screen = {
   slug: 'y-kien-phap-ly',
   title: 'Ý kiến chuyên gia pháp lý',
+  menu: 'Ý kiến pháp lý',
   group: 'Xử lý ca',
   icon: 'scale',
   build: (ctx) => {
@@ -289,6 +291,7 @@ export const thongBaoCv: Screen = {
 export const raSoat: Screen = {
   slug: 'ra-soat-lich',
   title: 'Rà soát lịch và phản ví dụ',
+  menu: 'Rà soát lịch',
   group: 'Xử lý ca',
   icon: 'clock',
   build: (ctx) => {

@@ -259,6 +259,7 @@ const CODE_WORDS = 'nắng suối cầu đèn mây bến lúa trăng đồi sôn
 export const batDau: Screen = {
   slug: 'bat-dau-khoi-phuc',
   title: 'Bắt đầu với MigrantGuard',
+  menu: 'Bắt đầu sử dụng',
   group: 'Hỗ trợ',
   icon: 'key',
   build: (ctx) => {
@@ -337,8 +338,8 @@ const contextFields: Field[] = [
     required: true,
   },
   { key: 'residence', label: 'Tư cách cư trú' },
-  { key: 'from', label: 'Bắt đầu hiệu lực', required: true, hint: 'tháng/năm' },
-  { key: 'to', label: 'Kết thúc' },
+  { key: 'from', label: 'Bắt đầu hiệu lực', type: 'month', required: true },
+  { key: 'to', label: 'Kết thúc', type: 'month' },
 ];
 
 export const hanhTrinh: Screen = {
@@ -400,7 +401,7 @@ export const hanhTrinh: Screen = {
                       area: 'context',
                       label: 'Kết thúc bối cảnh',
                       confirm: 'Đặt ngày kết thúc cho bối cảnh đang áp dụng.',
-                      fields: [{ key: 'to', label: 'Ngày kết thúc', required: true }],
+                      fields: [{ key: 'to', label: 'Ngày kết thúc', type: 'month', required: true }],
                     },
                   ),
                 ]

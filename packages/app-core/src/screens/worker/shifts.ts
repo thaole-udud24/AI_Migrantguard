@@ -1,3 +1,4 @@
+import { dayTicks } from '../../chart.js';
 import { where } from '../shared.js';
 import {
   addAction,
@@ -57,7 +58,8 @@ export const nhatKy: Screen = {
     const locked = settings(ctx)?.periodLocked === true;
     const summary = hoursSummary(shifts);
     const night = shifts.filter((s) => str(s, 'note').toLowerCase().includes('đêm')).length;
-    const week = shifts.slice(0, 6).reverse();
+    const days = dayTicks(ctx.now());
+    const onDay = (day: string) => shifts.filter((s) => str(s, 'date').slice(0, 5) === day);
     return [
       {
         type: 'table',
@@ -95,23 +97,56 @@ export const nhatKy: Screen = {
         }),
       },
       {
-        type: 'text',
-        title: 'Tổng kết',
-        lines: [
-          `${fmt(summary.total)} giờ trong ${summary.days} ngày`,
-          `Trong đó làm thêm ${fmt(summary.overtime)} giờ`,
+        type: 'kpis',
+        items: [
+          {
+            label: 'Tổng giờ trong kỳ',
+            value: `${fmt(summary.total)} giờ`,
+            hint: `${summary.days} ngày đã ghi`,
+          },
+          {
+            label: 'Làm thêm',
+            value: `${fmt(summary.overtime)} giờ`,
+            hint: summary.total
+              ? `${Math.round((summary.overtime / summary.total) * 100)}% tổng giờ`
+              : 'Chưa có giờ làm thêm',
+            tone: 'amber',
+          },
+          {
+            label: 'Ca đêm',
+            value: `${night} ca`,
+            hint: night ? `${fmt(night * 8)} giờ` : 'Chưa có ca đêm',
+            tone: 'violet',
+          },
         ],
       },
       {
         type: 'chart',
         title: 'Giờ làm theo ngày · 6 ngày gần nhất',
         chart: 'bars',
-        labels: week.map((s) => str(s, 'date').slice(0, 5)),
+        // Always the last six calendar days, a day with nothing logged left null, not zero.
+        labels: days,
         series: [
-          { name: 'Giờ thường', values: week.map((s) => Math.min(rowHours(ctx, s.id) ?? 0, STANDARD_DAY)) },
+          {
+            name: 'Giờ thường',
+            values: days.map((d) => {
+              const rows = onDay(d);
+              return rows.length
+                ? Math.min(
+                    rows.reduce((t, s) => t + (rowHours(ctx, s.id) ?? 0), 0),
+                    STANDARD_DAY,
+                  )
+                : null;
+            }),
+          },
           {
             name: 'Làm thêm',
-            values: week.map((s) => Math.max(0, (rowHours(ctx, s.id) ?? 0) - STANDARD_DAY)),
+            values: days.map((d) => {
+              const rows = onDay(d);
+              return rows.length
+                ? Math.max(0, rows.reduce((t, s) => t + (rowHours(ctx, s.id) ?? 0), 0) - STANDARD_DAY)
+                : null;
+            }),
           },
         ],
       },

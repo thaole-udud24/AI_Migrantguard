@@ -192,6 +192,7 @@ export const PART18: Record<string, string> = {
     'See the law that applies to your workplace in Legal compass.',
   'Người dùng hỏi:': 'The user asks:',
   'ngưỡng k = {0}': 'threshold k = {0}',
+  'so với {0} tháng trước': '{0} last month',
   'Đang trả lời câu trước, chờ một chút.': 'Still answering the previous question, please wait.',
   'Trợ lý chưa trả về nội dung. Hãy hỏi lại.': 'The assistant returned nothing. Please ask again.',
   'Ngày nghỉ lễ': 'Public holiday',

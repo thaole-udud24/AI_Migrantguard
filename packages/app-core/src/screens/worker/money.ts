@@ -1,9 +1,21 @@
+import { monthlyTotals, monthTicks } from '../../chart.js';
 import { currenciesOf, money } from '../../i18n/index.js';
 import { addAction, editAction, log, num, removeAction, str, today, type Ctx } from '../../context.js';
 import { simulate } from '../../logic.js';
 import type { Field } from '../../model.js';
 import type { Screen } from '../../screen.js';
 import { columns, link, where } from '../shared.js';
+
+const KINDS = ['Chỗ ở', 'Sinh hoạt', 'Đi lại', 'Gửi tiền', 'Phí dịch vụ', 'Khác'];
+
+const KIND_TONES = {
+  'Chỗ ở': 'blue',
+  'Sinh hoạt': 'teal',
+  'Đi lại': 'amber',
+  'Gửi tiền': 'violet',
+  'Phí dịch vụ': 'rose',
+  Khác: 'grey',
+} as const;
 
 const expenseFields: Field[] = [
   { key: 'name', label: 'Khoản', required: true },
@@ -12,7 +24,7 @@ const expenseFields: Field[] = [
     key: 'kind',
     label: 'Loại',
     type: 'select',
-    options: ['Chỗ ở', 'Sinh hoạt', 'Đi lại', 'Gửi tiền', 'Phí dịch vụ', 'Khác'],
+    options: KINDS,
     required: true,
   },
   { key: 'date', label: 'Ngày', type: 'date', required: true },
@@ -28,44 +40,64 @@ export const soChiPhi: Screen = {
   build: (ctx) => {
     const expenses = ctx.db.list('expenses');
     const kinds = [...new Set(expenses.map((e) => str(e, 'kind')))];
+    const months = monthTicks(ctx.now());
+    const entries = (rows: typeof expenses) =>
+      rows.map((e) => ({ date: str(e, 'date'), amount: num(e, 'amount') ?? 0 }));
+    const monthly = monthlyTotals(entries(expenses), months);
+    const sentMonthly = monthlyTotals(entries(expenses.filter((e) => e.kind === 'Gửi tiền')), months);
+    const [before, now] = [monthly.at(-2) ?? null, monthly.at(-1) ?? null];
+    const sent = expenses.filter((e) => e.kind === 'Gửi tiền');
+    const recruit = ctx.db.list('loans').filter((l) => /tuyển dụng/i.test(str(l, 'name')));
+    // A line needs two months of real figures.
+    const trend = (values: (number | null)[]) => {
+      const known = values.filter((v): v is number => v !== null);
+      return known.length > 1 ? known : undefined;
+    };
+    const groups = kinds.length ? kinds : KINDS;
     return [
       {
         type: 'kpis',
         items: [
           {
-            label: 'Đã ghi trong sổ',
-            value: money(ctx, sum(expenses, 'amount')),
-            hint: `${expenses.length} khoản`,
+            label: 'Chi tháng này',
+            value: now === null ? 'Chưa ghi nhận' : money(ctx, now),
+            hint: before === null ? `${expenses.length} khoản` : `so với ${money(ctx, before)} tháng trước`,
+            trend: trend(monthly),
           },
           {
             label: 'Gửi về nhà',
-            value: money(
-              ctx,
-              sum(
-                expenses.filter((e) => e.kind === 'Gửi tiền'),
-                'amount',
-              ),
-            ),
+            value: sent.length ? money(ctx, sum(sent, 'amount')) : 'Chưa ghi nhận',
             hint: where(ctx, 'phí chuyển 1,8%', 'theo sổ chi phí'),
+            trend: trend(sentMonthly),
           },
           {
-            sample: true,
             label: 'Chi phí tuyển dụng',
-            value: money(ctx, 800),
-            hint: 'chưa rõ người chịu',
+            value: recruit.length ? money(ctx, sum(recruit, 'remaining')) : 'Chưa ghi nhận',
+            hint: recruit.length ? 'còn phải trả' : 'thêm khoản nợ tuyển dụng',
             tone: 'amber',
+            go: 'no-va-gia-dinh',
           },
         ],
       },
       {
         type: 'chart',
+        title: 'Chi phí 6 tháng',
+        unit: currenciesOf(ctx.db).record,
+        chart: 'bars',
+        labels: months.map((m) => `T${Number(m.slice(1, 3))}`),
+        series: [{ name: 'Chi phí', values: monthly }],
+      },
+      {
+        type: 'chart',
         title: 'Theo nhóm',
+        unit: currenciesOf(ctx.db).record,
         chart: 'donut',
-        labels: kinds,
+        // An empty ledger still shows its categories in the legend.
+        labels: groups,
         series: [
           {
             name: currenciesOf(ctx.db).record,
-            values: kinds.map((k) =>
+            values: groups.map((k) =>
               sum(
                 expenses.filter((e) => e.kind === k),
                 'amount',
@@ -78,7 +110,9 @@ export const soChiPhi: Screen = {
         type: 'table',
         id: 'expenses',
         title: 'Khoản chi',
-        columns: columns('date:Ngày|name:Khoản|kind:Loại|amount:Số tiền'),
+        columns: columns('date:Ngày|name:Khoản|kind:Loại|amount:Số tiền').map((c) =>
+          c.key === 'kind' ? { ...c, chips: KIND_TONES } : c,
+        ),
         filters: ['Tất cả', ...kinds],
         actions: [addAction(ctx, 'expenses', { area: 'cost', label: 'Thêm chi phí', fields: expenseFields })],
         rows: expenses.map((e) => ({

@@ -13,7 +13,13 @@ const SHIPPED = ['radarPolicy', 'features', 'templates', 'policies'];
 
 /** Single records the screens edit in place, with everything personal cleared. */
 const BLANK: Record<string, (name: string, sample: Row) => Row> = {
-  settings: (name, sample) => ({ ...sample, displayName: name, recordCurrency: 'VND', currency: 'VND' }),
+  settings: (name, sample) => ({
+    ...sample,
+    displayName: name,
+    recordCurrency: 'VND',
+    currency: 'VND',
+    remit: 0,
+  }),
   contracts: (_, sample) => ({ ...sample, base: 0, hourly: 0, otText: '', housing: 'Không', months: 0 }),
   scenario: (_, sample) => ({ ...sample, base: 0, otHours: 0, hourly: 0, housing: null, debt: 0, remit: 0 }),
   verification: (_, sample) => ({ ...sample, org: '', file: '', expires: '', state: 'Chưa nộp' }),

@@ -4,6 +4,8 @@ import type { Action, Block } from './model.js';
 export interface Screen {
   slug: string;
   title: string;
+  /** A shorter name for the sidebar, where the title would not fit. */
+  menu?: string;
   subtitle?: string;
   /** Sidebar group. Screens without one are reached through tabs or links. */
   group?: string;

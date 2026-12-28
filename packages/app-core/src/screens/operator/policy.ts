@@ -91,6 +91,7 @@ function versionDiff(ctx: Ctx): string {
 export const chinhSachDongY: Screen = {
   slug: 'chinh-sach-dong-y',
   title: 'Chính sách đồng ý và bảo mật',
+  menu: 'Đồng ý và bảo mật',
   group: 'Chính sách',
   icon: 'lock',
   actions: (ctx) => [
@@ -157,6 +158,7 @@ export const chinhSachDongY: Screen = {
 export const tinhNang: Screen = {
   slug: 'tinh-nang-va-goi',
   title: 'Cấu hình tính năng và gói dịch vụ',
+  menu: 'Tính năng và gói',
   group: 'Chính sách',
   icon: 'gear',
   build: (ctx) => [

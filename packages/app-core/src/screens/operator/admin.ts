@@ -156,6 +156,7 @@ export const duyetNhanh: Screen = {
 export const xacMinhTk: Screen = {
   slug: 'tai-khoan-va-xac-minh',
   title: 'Người dùng, tổ chức và xác minh chuyên viên',
+  menu: 'Người dùng, xác minh',
   group: 'Người dùng',
   icon: 'users',
   build: (ctx) => [
@@ -346,7 +347,7 @@ export const hangDoi: Screen = {
               options: ['Cao', 'Trung bình', 'Thấp'],
               required: true,
             },
-            { key: 'due', label: 'Hạn', required: true },
+            { key: 'due', label: 'Hạn', type: 'date', required: true },
           ],
           defaults: { owner: '', state: 'Chờ' },
         }),

@@ -9,6 +9,7 @@ export { formAction, submitAction, type Ctx } from './context.js';
 export * from './flow.js';
 export * from './law.js';
 export * from './model.js';
+export * from './picker.js';
 export {
   CURRENCIES,
   currenciesOf,
@@ -51,3 +52,6 @@ export const screenIcon = (slug?: string) =>
 export * from './kpi-art.js';
 export const homeOf = (role: Role) => SCREENS[role][0]!.slug;
 export const findScreen = (role: Role, slug: string) => SCREENS[role].find((screen) => screen.slug === slug);
+export * from './chart.js';
+export * from './assistant.js';
+export * from './table.js';

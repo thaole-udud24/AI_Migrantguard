@@ -1,3 +1,4 @@
+import { monthTicks } from '../../chart.js';
 import { currenciesOf, money } from '../../i18n/index.js';
 import { addAction, fmt, num, str } from '../../context.js';
 import { checkPay, hoursSummary } from '../../logic.js';
@@ -73,7 +74,7 @@ export const tongQuan: Screen = {
           },
           {
             label: 'Giờ làm tháng này',
-            value: `${fmt(hours.total)} giờ`,
+            value: shifts.length ? `${fmt(hours.total)} giờ` : 'Chưa ghi nhận',
             hint: `đã ghi ${hours.days} ngày`,
             go: 'nhat-ky-gio-lam',
           },
@@ -93,15 +94,13 @@ export const tongQuan: Screen = {
         series: [
           {
             name: 'Thực tế',
-            values: [1, 8, 15, 22].map(
-              (start) =>
-                hoursSummary(
-                  shifts.filter((s) => {
-                    const day = Number(str(s, 'date').slice(0, 2));
-                    return day >= start && day < start + 7;
-                  }),
-                ).total,
-            ),
+            values: [1, 8, 15, 22].map((start) => {
+              const week = shifts.filter((s) => {
+                const day = Number(str(s, 'date').slice(0, 2));
+                return day >= start && day < start + 7;
+              });
+              return week.length ? hoursSummary(week).total : null;
+            }),
           },
           ...(contracted ? [{ name: 'Theo hợp đồng', values: [48, 48, 48, 48] }] : []),
         ],
@@ -114,7 +113,11 @@ export const tongQuan: Screen = {
         series: [
           {
             name: currenciesOf(ctx.db).record,
-            values: [sent, living, debt, Math.max(0, paid - sent - living - debt)],
+            // With nothing spent recorded, calling the whole pay "saved" would be made up.
+            values:
+              sent + living + debt > 0
+                ? [sent, living, debt, Math.max(0, paid - sent - living - debt)]
+                : [null, null, null, null],
           },
         ],
       },
@@ -199,7 +202,12 @@ export const tongQuanLaoDong: Screen = {
             hint: housing === null ? 'thiếu chi phí chỗ ở' : 'ước tính',
             go: 'mo-phong-thu-nhap',
           },
-          { label: 'Nợ còn lại', value: money(ctx, debt), hint: 'tổng các khoản', go: 'no-va-gia-dinh' },
+          {
+            label: 'Nợ còn lại',
+            value: ctx.db.list('loans').length ? money(ctx, debt) : 'Chưa ghi nhận',
+            hint: 'tổng các khoản',
+            go: 'no-va-gia-dinh',
+          },
           { label: 'Ca hỗ trợ', value: `${open} đang mở`, hint: 'xem chi tiết', go: 'ca-ho-tro' },
         ],
       },
@@ -207,9 +215,19 @@ export const tongQuanLaoDong: Screen = {
         type: 'chart',
         title: 'Lương nhận theo kỳ',
         chart: 'line',
-        labels: slips.map((s) => str(s, 'period').replace('Tháng ', 'T')),
+        // shortcut: only the last 6 months; add a range picker when older payslips need plotting.
+        labels: monthTicks(new Date()),
         series: [
-          { name: 'Đã nhận', values: slips.map((s) => (num(s, 'base') ?? 0) + (num(s, 'otPay') ?? 0)) },
+          {
+            name: 'Đã nhận',
+            // A month without a payslip stays empty: the axis is drawn, no figure is made up.
+            values: monthTicks(new Date()).map((month) => {
+              const paid = slips.filter((s) => str(s, 'period').replace('Tháng ', 'T') === month);
+              return paid.length
+                ? paid.reduce((total, s) => total + (num(s, 'base') ?? 0) + (num(s, 'otPay') ?? 0), 0)
+                : null;
+            }),
+          },
         ],
       },
       {
@@ -327,6 +345,7 @@ export const dieuHuong: Screen = {
 export const trangThai: Screen = {
   slug: 'trang-thai-he-thong',
   title: 'Trạng thái hệ thống và dữ liệu',
+  menu: 'Trạng thái hệ thống',
   subtitle: 'Kiểm tra kết nối, dữ liệu trên máy và những việc cần xử lý.',
   group: 'Hành trình',
   icon: 'home',

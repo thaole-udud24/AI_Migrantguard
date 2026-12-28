@@ -142,6 +142,7 @@ const channelFields: Field[] = [
 export const danhBa: Screen = {
   slug: 'danh-ba-to-chuc',
   title: 'Danh bạ tổ chức và kênh hỗ trợ',
+  menu: 'Danh bạ hỗ trợ',
   group: 'Người dùng',
   icon: 'help',
   build: (ctx) => [

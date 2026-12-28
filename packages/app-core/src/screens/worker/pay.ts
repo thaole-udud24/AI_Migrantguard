@@ -6,7 +6,7 @@ import type { Screen } from '../../screen.js';
 import { columns, download, link, openFile, setSetting, settings } from '../shared.js';
 
 const payslipFields: Field[] = [
-  { key: 'period', label: 'Kỳ lương', required: true, hint: 'Ví dụ: Tháng 12/2026' },
+  { key: 'period', label: 'Kỳ lương', type: 'period', required: true },
   { key: 'base', label: 'Lương cơ bản', type: 'number', required: true },
   { key: 'otHours', label: 'Số giờ làm thêm', type: 'number' },
   { key: 'otPay', label: 'Tiền làm thêm', type: 'number' },

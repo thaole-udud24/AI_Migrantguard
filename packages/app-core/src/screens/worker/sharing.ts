@@ -148,6 +148,7 @@ const radarTabs = ['ra-da-tham-gia', 'ra-da-tin-hieu'];
 export const raDaThamGia: Screen = {
   slug: 'ra-da-tham-gia',
   title: 'Ra-đa lương: quyền tham gia',
+  menu: 'Ra-đa lương',
   group: 'Bằng chứng và riêng tư',
   icon: 'radar',
   tabs: radarTabs,

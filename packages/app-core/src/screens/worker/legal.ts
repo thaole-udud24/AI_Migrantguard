@@ -43,7 +43,7 @@ export const laBan: Screen = {
         note: ctx.db
           .list('contexts')
           .filter((c) => c.state === 'Đang áp dụng')
-          .map((c) => `${String(c.country)} · ${String(c.industry)}`)[0],
+          .map((c) => [c.country, c.industry].filter(Boolean).join(' · '))[0],
         submit: {
           id: 'search-law',
           label: 'Tìm câu trả lời',
@@ -202,6 +202,8 @@ export const troLy: Screen = {
     {
       type: 'chat',
       placeholder: 'Hỏi về lương, hợp đồng, giờ làm…',
+      intro: 'Câu trả lời có kèm nguồn luật để bạn đối chiếu.',
+      suggestions: ['Làm thêm ngày thường được trả thế nào?', 'Chủ được trừ tiền chỗ ở bao nhiêu?'],
       messages: ctx.db
         .list('chat')
         .slice()

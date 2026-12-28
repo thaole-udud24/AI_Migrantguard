@@ -68,15 +68,19 @@ describe('screens', () => {
                 ? true
                 : f.type === 'number'
                   ? String(f.min ?? 20)
-                  : f.type === 'date'
-                    ? '01/12/2026'
-                    : f.type === 'time'
-                      ? '08:00'
-                      : f.type === 'email'
-                        ? 'a@b.test'
-                        : f.type === 'select'
-                          ? (f.options?.[0] ?? '')
-                          : 'thử nghiệm dài',
+                  : f.type === 'month'
+                    ? '12/2026'
+                    : f.type === 'period'
+                      ? 'Tháng 12/2026'
+                      : f.type === 'date'
+                        ? '01/12/2026'
+                        : f.type === 'time'
+                          ? '08:00'
+                          : f.type === 'email'
+                            ? 'a@b.test'
+                            : f.type === 'select'
+                              ? (f.options?.[0] ?? '')
+                              : 'thử nghiệm dài',
             ]),
           );
           const outcome = submitAction(action, values);

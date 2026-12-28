@@ -86,7 +86,7 @@ export function createRemote(request: Request, onToken: (token?: string) => void
       setToken(undefined);
     },
     /** `country` is a name from LAW_COUNTRIES; without one the server has no law to apply. */
-    async ask(question: string, lang = 'vi', country?: string) {
+    async ask(question: string, lang = 'vi', country?: string, pay = '') {
       const res = await call<{
         answer: string;
         citations?: string[];
@@ -96,11 +96,13 @@ export function createRemote(request: Request, onToken: (token?: string) => void
         question,
         countryCode: (country && LAW_COUNTRIES[country]) || 'ZZ',
         lang,
+        shortfallSummary: pay,
       });
       // An urgent answer points to these numbers, so they are part of its text.
-      const channels = (res.emergencyChannels ?? []).map((c) => `• ${c.name}: ${c.phone} (${c.hours})`);
+      const channels = (res.emergencyChannels ?? []).map((c) => `- ${c.name}: ${c.phone} (${c.hours})`);
       return {
-        text: [res.answer, ...channels].join('\n'),
+        // Markdown is kept: each app decides how to show it.
+        text: [res.answer, channels.join('\n')].filter(Boolean).join('\n\n'),
         source: [res.citations?.join('; '), res.aiNotice].filter(Boolean).join(' · '),
       };
     },
