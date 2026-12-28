@@ -1,57 +1,61 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
-import { AuthFrame } from '../portal/AuthFrame';
-import { usePortal } from '../portal/store';
-import { Button, styles as kit } from '../ui/kit';
+import { useWindowDimensions } from 'react-native';
+import { EVIDENCE, LAW, PAYSLIP, SUPPORT } from '../ui/art';
+import { Art, AuthFrame, Dots, PrimaryButton } from '../ui/auth';
 
 const SLIDES = [
-  ['Biết rõ quyền của bạn', 'Đối chiếu hợp đồng, giờ làm và phiếu lương với quy tắc đã duyệt.'],
-  ['Giữ bằng chứng', 'Mỗi mục được niêm phong bằng mã băm. Sửa đổi chỉ thêm bản mới.'],
-  ['Bạn quyết định chia sẻ gì', 'Chọn từng mục, đặt hạn và thu hồi bất cứ lúc nào.'],
-  ['Thông tin, không phải tư vấn', 'Thiếu dữ liệu thì ghi rõ là chưa đủ, không coi là 0.'],
+  [
+    'Giữ bằng chứng ở một nơi',
+    'Hợp đồng, phiếu lương và tin nhắn được lưu và niêm phong theo thời gian.',
+    EVIDENCE,
+    '#E8F1FC',
+  ],
+  [
+    'Kiểm tra lương trong vài giây',
+    'Đối chiếu giờ làm và phiếu lương với luật nơi bạn làm việc.',
+    PAYSLIP,
+    '#F3EEFA',
+  ],
+  [
+    'Luật rõ ràng, có nguồn',
+    'Mỗi điều đều ghi nguồn và ngày cập nhật. Thiếu dữ liệu thì báo rõ.',
+    LAW,
+    '#FDEFF3',
+  ],
+  [
+    'Có người đồng hành khi cần',
+    'Chia sẻ đúng phần bạn chọn cho chuyên viên và thu hồi bất cứ lúc nào.',
+    SUPPORT,
+    '#E6F6EF',
+  ],
 ] as const;
 
 export default function Onboarding() {
-  const { ctx } = usePortal();
   const router = useRouter();
   const [page, setPage] = useState(0);
-  const [title, text] = SLIDES[page]!;
-  const finish = (path: '/dang-nhap' | '/dang-ky') => {
-    ctx.db.update('settings', 'settings', { onboarded: true });
-    router.replace(path);
-  };
+  const { height } = useWindowDimensions();
+  const [title, text, art, tint] = SLIDES[page]!;
+  const last = page === SLIDES.length - 1;
+  const done = () => router.replace('/ngon-ngu');
   return (
-    <AuthFrame title={title} hint={text}>
-      <View
-        style={[kit.row, { justifyContent: 'center' }]}
-        accessibilityLabel={`Trang ${page + 1}/${SLIDES.length}`}
-      >
-        {SLIDES.map(([name], i) => (
-          <View
-            key={name}
-            style={{
-              width: i === page ? 22 : 8,
-              height: 8,
-              borderRadius: 4,
-              backgroundColor: i === page ? '#2B3656' : '#C9D2E6',
-            }}
+    <AuthFrame
+      onBack={page > 0 ? () => setPage(page - 1) : undefined}
+      onSkip={done}
+      center
+      title={title}
+      hint={text}
+      footer={
+        <>
+          <Dots count={SLIDES.length} at={page} />
+          <PrimaryButton
+            label={last ? 'Bắt đầu' : 'Tiếp theo'}
+            onPress={() => (last ? done() : setPage(page + 1))}
           />
-        ))}
-      </View>
-      {page < SLIDES.length - 1 ? (
-        <>
-          <Button label="Tiếp theo" onPress={() => setPage(page + 1)} />
-          <Button kind="plain" label="Bỏ qua" onPress={() => finish('/dang-nhap')} />
         </>
-      ) : (
-        <>
-          <Button label="Tạo tài khoản" onPress={() => finish('/dang-ky')} />
-          <Button kind="plain" label="Tôi đã có tài khoản" onPress={() => finish('/dang-nhap')} />
-          <Text style={kit.muted}>Dữ liệu mặc định ở lại trên máy bạn.</Text>
-        </>
-      )}
-      {page > 0 && <Button kind="plain" label="Quay lại" onPress={() => setPage(page - 1)} />}
+      }
+    >
+      <Art xml={art} tint={tint} height={Math.min(330, height * 0.4)} />
     </AuthFrame>
   );
 }

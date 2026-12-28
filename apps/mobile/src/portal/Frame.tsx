@@ -10,7 +10,6 @@ import { IconButton, Sheet, styles as kit } from '../ui/kit';
 import { font, shadow } from '../ui/theme';
 import { QUICK, TABS } from './nav';
 import { AvatarButton } from './AvatarButton';
-import { Preferences } from './Preferences';
 import { hrefOf, usePortal } from './store';
 
 export function Frame(props: {
@@ -47,7 +46,7 @@ export function Frame(props: {
     tab(tr(lang, t.label), t.icon, active === t.slug, () => router.replace(hrefOf(role, t.slug))),
   );
   tabs.push(
-    tab(tr(lang, 'Tiện ích'), 'grid', active === 'menu', () =>
+    tab(tr(lang, 'Thêm'), 'gear', active === 'menu', () =>
       router.replace({ pathname: '/r/[role]/menu', params: { role } }),
     ),
   );
@@ -93,7 +92,6 @@ export function Frame(props: {
             </Text>
           )}
         </View>
-        <Preferences />
         {urgent && (
           <IconButton
             icon="alert"
@@ -146,7 +144,7 @@ const styles = StyleSheet.create({
     paddingBottom: 10,
   },
   back: { fontSize: 30, lineHeight: 34, color: color.navyDeep, paddingRight: 4 },
-  title: { fontFamily: font.display, fontSize: 20, lineHeight: 26, color: color.navyDeep },
+  title: { fontFamily: font.display, fontSize: 24, lineHeight: 30, color: color.navyDeep },
   body: { paddingHorizontal: 16, paddingBottom: 28, gap: 12 },
   bar: {
     flexDirection: 'row',

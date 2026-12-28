@@ -1,12 +1,10 @@
 import { type StaffRole, type StaffStatus } from '@migrantguard/app-core';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Text } from 'react-native';
-import { AuthFrame } from '../portal/AuthFrame';
 import { FieldInput } from '../portal/fields';
 import { useEnter, useForm, useSubmit } from '../portal/useForm';
 import { remote } from '../remote';
-import { Button, styles as kit } from '../ui/kit';
+import { AuthFrame, Failure, Field, LinkText, PrimaryButton, SecondaryButton } from '../ui/auth';
 
 const STAFF = ['Chuyên viên hỗ trợ', 'Quản trị hệ thống'];
 
@@ -16,11 +14,16 @@ export default function Login() {
   const enter = useEnter();
   const { busy, failure, submit } = useSubmit();
   const [staff, setStaff] = useState(false);
+  const [twoStep, setTwoStep] = useState(false);
   const [status, setStatus] = useState<StaffStatus>();
-  const shown = form.values.show === true;
   const role: StaffRole = form.values.role === STAFF[1] ? 'admin' : 'specialist';
   const claim = Boolean(status && !status[role].configuredByEnv && !status[role].claimed);
   const text = (key: string) => String(form.values[key] ?? '').trim();
+  const bind = (key: string) => ({
+    value: String(form.values[key] ?? ''),
+    error: form.errors[key],
+    onChangeText: form.bind(key).onChange,
+  });
 
   useEffect(() => {
     if (staff) remote.staffStatus().then(setStatus, () => {});
@@ -38,42 +41,41 @@ export default function Login() {
   };
 
   return (
-    <AuthFrame title="Đăng nhập" hint="Đăng nhập tài khoản đã đăng ký trên máy chủ.">
-      <FieldInput
-        field={{ key: 'email', label: 'Email hoặc số điện thoại', type: 'email', required: true }}
-        {...form.bind('email')}
+    <AuthFrame
+      onBack={() => router.replace('/chao-mung')}
+      title="Chào mừng bạn quay lại"
+      hint="Đăng nhập để tiếp tục hồ sơ của bạn."
+      footer={<LinkText lead="Chưa có tài khoản?" label="Đăng ký" onPress={() => router.push('/dang-ky')} />}
+    >
+      <Field
+        label="Email hoặc số điện thoại"
+        icon="mail"
+        placeholder="ban@email.com"
+        keyboardType="email-address"
+        {...bind('email')}
       />
-      <FieldInput
-        field={{ key: 'password', label: 'Mật khẩu', type: shown ? 'text' : 'password', required: true }}
-        {...form.bind('password')}
-      />
-      <FieldInput field={{ key: 'show', label: 'Hiện mật khẩu', type: 'bool' }} {...form.bind('show')} />
-      <FieldInput field={{ key: 'code', label: 'Mã xác thực hai lớp (nếu đã bật)' }} {...form.bind('code')} />
-      <Button label={busy ? 'Đang xử lý…' : 'Đăng nhập'} onPress={signIn} />
-      {failure !== '' && (
-        <Text style={kit.muted} accessibilityRole="alert">
-          {failure}
-        </Text>
+      <Field label="Mật khẩu" icon="lock" secret placeholder="Nhập mật khẩu" {...bind('password')} />
+      {twoStep && (
+        <Field label="Mã xác thực hai lớp" icon="key" keyboardType="number-pad" {...bind('code')} />
       )}
-      <Button kind="plain" label="Quên mật khẩu?" onPress={() => router.push('/quen-mat-khau')} />
-      <Button kind="plain" label="Tạo tài khoản" onPress={() => router.push('/dang-ky')} />
-      <Button kind="plain" label="Chuyên viên và quản trị" onPress={() => setStaff(!staff)} />
+      <LinkText label="Quên mật khẩu?" onPress={() => router.push('/quen-mat-khau')} />
+      <Failure text={failure} />
+      <PrimaryButton label="Đăng nhập" busy={busy} onPress={signIn} />
+      {!twoStep && <LinkText label="Tôi có mã xác thực hai lớp" onPress={() => setTwoStep(true)} />}
+      <LinkText label="Chuyên viên và quản trị" onPress={() => setStaff(!staff)} />
       {staff && (
         <>
           <FieldInput
             field={{ key: 'role', label: 'Vai trò', type: 'select', options: STAFF }}
             {...form.bind('role')}
           />
-          <FieldInput
-            field={{
-              key: 'passcode',
-              label: 'Mã truy cập',
-              type: 'password',
-              hint: claim ? 'Mã bạn nhập (ít nhất 8 ký tự) sẽ thành mã truy cập' : undefined,
-            }}
-            {...form.bind('passcode')}
+          <Field
+            label={claim ? 'Mã truy cập mới (ít nhất 8 ký tự)' : 'Mã truy cập'}
+            icon="key"
+            secret
+            {...bind('passcode')}
           />
-          <Button
+          <SecondaryButton
             label={claim ? 'Đặt mã và đăng nhập' : 'Đăng nhập vai trò'}
             onPress={() =>
               void submit(async () =>

@@ -8,6 +8,7 @@ import {
   type Role,
   type Screen,
 } from '@migrantguard/app-core';
+import { Preferences } from '../../../portal/Preferences';
 import { color } from '@migrantguard/ui-tokens';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -62,6 +63,10 @@ export default function Menu() {
         placeholder="Tìm chức năng…"
         placeholderTextColor={color.muted}
       />
+      <View style={[kit.card, kit.row]}>
+        <Text style={[kit.text, { flex: 1 }]}>{`${tr(lang, 'Ngôn ngữ')} · ${tr(lang, 'Tiền tệ')}`}</Text>
+        <Preferences />
+      </View>
       <View style={kit.card}>
         {row('Tất cả quy trình', 'grid', () =>
           router.push({ pathname: '/r/[role]/quy-trinh', params: { role } }),

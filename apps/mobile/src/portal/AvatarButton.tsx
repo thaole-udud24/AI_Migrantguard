@@ -42,7 +42,8 @@ export function AvatarButton() {
     };
   }, [email]);
 
-  if (!email || state.email !== email || !state.enabled) return null;
+  if (!session) return null;
+  const stored = Boolean(email) && state.email === email && state.enabled;
 
   const save = async (image: () => Promise<string | null>) => {
     setOpen(false);
@@ -70,9 +71,10 @@ export function AvatarButton() {
         accessibilityRole="button"
         accessibilityLabel="Ảnh đại diện"
         hitSlop={6}
+        disabled={!stored}
         onPress={() => setOpen(true)}
       >
-        {state.url ? (
+        {stored && state.url ? (
           <Image source={{ uri: state.url }} style={styles.picture} />
         ) : (
           <View style={[styles.picture, styles.empty]}>
@@ -95,7 +97,7 @@ export function AvatarButton() {
 }
 
 const styles = StyleSheet.create({
-  picture: { width: 38, height: 38, borderRadius: 19 },
+  picture: { width: 40, height: 40, borderRadius: 20, borderWidth: 2, borderColor: '#FFFFFF' },
   empty: { alignItems: 'center', justifyContent: 'center', backgroundColor: color.navy },
   initials: { fontFamily: font.semibold, fontSize: 12, color: color.surface },
 });

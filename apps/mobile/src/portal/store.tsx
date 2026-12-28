@@ -29,6 +29,7 @@ import {
 import { Linking, Share, StyleSheet, Text, View } from 'react-native';
 import { remote, savedToken } from '../remote';
 import { keyValue } from '../storage';
+import { DataLoader } from './DataLoader';
 import { font } from '../ui/theme';
 
 // shortcut: sample records live in the unencrypted key-value store; move to SQLCipher if that changes.
@@ -75,7 +76,11 @@ function useServerSync(store: Store, notify: (message: string) => void) {
     if (restoring || !email || !role) return;
     const current = startServerSync(store, remote, role, name, notify);
     sync.current = current;
-    void current.ready.then(() => setLoaded(email));
+    void current.ready.then(() => {
+      firstLoad?.(store);
+      firstLoad = undefined;
+      setLoaded(email);
+    });
     return () => {
       current.stop();
       sync.current = undefined;
@@ -95,6 +100,12 @@ function useServerSync(store: Store, notify: (message: string) => void) {
   const refresh = useCallback(async () => sync.current?.refresh(), []);
   return { loading: restoring || (Boolean(email) && loaded !== email), refresh };
 }
+
+let firstLoad: ((store: Store) => void) | undefined;
+/** Writes what sign-up collected once the new account's data is in, so loading does not overwrite it. */
+export const onFirstLoad = (write: (store: Store) => void) => {
+  firstLoad = write;
+};
 
 const PortalContext = createContext<Portal | null>(null);
 
@@ -136,9 +147,7 @@ export function PortalProvider({ children }: { children: ReactNode }) {
   return (
     <PortalContext.Provider value={value}>
       {loading ? (
-        <View style={styles.loading} accessibilityRole="progressbar">
-          <Text>Đang tải hồ sơ từ máy chủ…</Text>
-        </View>
+        <DataLoader label="Đang tải hồ sơ từ máy chủ…" />
       ) : (
         // A new key redraws every screen in the new language.
         <Fragment key={lang}>{children}</Fragment>
@@ -181,7 +190,6 @@ export function useOutcome(role: Role) {
 }
 
 const styles = StyleSheet.create({
-  loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   toast: {
     position: 'absolute',
     left: 24,

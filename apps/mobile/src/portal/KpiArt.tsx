@@ -1,5 +1,5 @@
 // What the design draws on a figure card besides the figure: icon chip, corner wave and seal.
-import { KPI_CHIPS, KPI_SEAL, KPI_SPARKS, screenIcon } from '@migrantguard/app-core';
+import { KPI_CHIPS, KPI_SEAL, screenIcon } from '@migrantguard/app-core';
 import { LinearGradient } from 'expo-linear-gradient';
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -7,12 +7,21 @@ import Svg, { Circle, Path, Polyline } from 'react-native-svg';
 import { Icon, type IconName } from '../ui/Icon';
 import { styles as kit } from '../ui/kit';
 
+const spark = (values: number[]) => {
+  const low = Math.min(...values);
+  const span = Math.max(...values) - low || 1;
+  return values
+    .map((v, i) => `${(i / (values.length - 1)) * 84 + 2},${30 - ((v - low) / span) * 26}`)
+    .join(' ');
+};
+
 export function KpiArt(props: {
   hero: boolean;
   index: number;
   go?: string;
   label: string;
   ink: string;
+  trend?: number[];
   children: ReactNode;
 }) {
   const [from, to, chipInk] = KPI_CHIPS[(props.index + KPI_CHIPS.length - 1) % KPI_CHIPS.length]!;
@@ -37,15 +46,17 @@ export function KpiArt(props: {
         <Text style={[kit.muted, art.label, { color: props.ink }]}>{props.label}</Text>
       </View>
       {props.children}
-      <Svg style={art.spark} width={72} height={26} viewBox="0 0 88 34" fill="none">
-        <Polyline
-          points={KPI_SPARKS[props.index % KPI_SPARKS.length]}
-          stroke={props.hero ? '#F3C6D3' : '#D98BA6'}
-          strokeWidth={2}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </Svg>
+      {!!props.trend && props.trend.length > 1 && (
+        <Svg style={art.spark} width={72} height={26} viewBox="0 0 88 34" fill="none">
+          <Polyline
+            points={spark(props.trend)}
+            stroke={props.hero ? '#F3C6D3' : '#D98BA6'}
+            strokeWidth={2}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </Svg>
+      )}
     </>
   );
 }

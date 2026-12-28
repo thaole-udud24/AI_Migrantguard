@@ -1,17 +1,22 @@
 import { useRouter } from 'expo-router';
-import { Text } from 'react-native';
-import { AuthFrame } from '../portal/AuthFrame';
-import { FieldInput } from '../portal/fields';
-import { useEnter, useForm, useSubmit } from '../portal/useForm';
+import { useState } from 'react';
+import { useForm, useSubmit } from '../portal/useForm';
 import { remote } from '../remote';
-import { Button, styles as kit } from '../ui/kit';
+import { DONE } from '../ui/art';
+import { Art, AuthFrame, Failure, Field, PrimaryButton } from '../ui/auth';
 
 export default function Forgot() {
   const router = useRouter();
   const form = useForm();
-  const enter = useEnter();
+  const [done, setDone] = useState(false);
   const { busy, failure, submit } = useSubmit();
   const text = (key: string) => String(form.values[key] ?? '').trim();
+  const bind = (key: string) => ({
+    value: String(form.values[key] ?? ''),
+    error: form.errors[key],
+    onChangeText: form.bind(key).onChange,
+  });
+  const toLogin = () => router.replace('/dang-nhap');
 
   const reset = () => {
     const errors: Record<string, string> = {};
@@ -22,31 +27,44 @@ export default function Forgot() {
     if (Object.keys(errors).length) return;
     void submit(async () => {
       await remote.resetWithPhrase(text('email'), text('phrase'), text('password'));
-      enter.account(await remote.login(text('email'), text('password')));
+      setDone(true);
     });
   };
 
+  if (done)
+    return (
+      <AuthFrame
+        center
+        title="Đã đổi mật khẩu"
+        hint="Các thiết bị khác đã được đăng xuất. Hãy đăng nhập lại."
+        footer={<PrimaryButton label="Đăng nhập" onPress={toLogin} />}
+      >
+        <Art xml={DONE} tint="#E6F6EF" />
+      </AuthFrame>
+    );
   return (
-    <AuthFrame title="Đặt lại mật khẩu" hint="Cần cụm 12 từ khôi phục bạn đã lưu khi đăng ký.">
-      <FieldInput
-        field={{ key: 'email', label: 'Email hoặc số điện thoại', type: 'email', required: true }}
-        {...form.bind('email')}
+    <AuthFrame
+      onBack={toLogin}
+      title="Khôi phục bằng cụm từ"
+      hint="Nhập 12 từ khôi phục đã lưu khi tạo hồ sơ."
+      footer={<PrimaryButton label="Khôi phục" busy={busy} onPress={reset} />}
+    >
+      <Field
+        label="Email hoặc số điện thoại"
+        icon="mail"
+        placeholder="ban@email.com"
+        keyboardType="email-address"
+        {...bind('email')}
       />
-      <FieldInput
-        field={{ key: 'phrase', label: 'Cụm 12 từ khôi phục', type: 'textarea', required: true }}
-        {...form.bind('phrase')}
+      <Field
+        label="Cụm 12 từ khôi phục"
+        multiline
+        placeholder="từ1 từ2 từ3 …"
+        style={{ minHeight: 90, textAlignVertical: 'top' }}
+        {...bind('phrase')}
       />
-      <FieldInput
-        field={{ key: 'password', label: 'Mật khẩu mới', type: 'password', required: true }}
-        {...form.bind('password')}
-      />
-      <Button label={busy ? 'Đang xử lý…' : 'Đổi mật khẩu'} onPress={reset} />
-      {failure !== '' && (
-        <Text style={kit.muted} accessibilityRole="alert">
-          {failure}
-        </Text>
-      )}
-      <Button kind="plain" label="Về đăng nhập" onPress={() => router.replace('/dang-nhap')} />
+      <Field label="Mật khẩu mới" icon="lock" secret placeholder="Tối thiểu 10 ký tự" {...bind('password')} />
+      <Failure text={failure} />
     </AuthFrame>
   );
 }

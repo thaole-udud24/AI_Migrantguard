@@ -112,7 +112,7 @@ export function TableView({ block, onOutcome }: { block: Extract<Block, { type: 
             <View key={c.key} style={styles.pair}>
               <Text style={kit.muted}>{c.label}</Text>
               {c.chips?.[row.cells[c.key]!] ? (
-                <Chip tone={c.chips[row.cells[c.key]!]}>{row.cells[c.key]!}</Chip>
+                <Chip tone={c.chips[row.cells[c.key]!]}>{`● ${row.cells[c.key]}`}</Chip>
               ) : (
                 <Text style={[kit.text, styles.value]}>{row.cells[c.key]}</Text>
               )}
@@ -151,7 +151,7 @@ export function ListView({ block, role, onOutcome }: { block: Extract<Block, { t
             accessibilityRole={item.go ? 'link' : undefined}
             disabled={!item.go}
             onPress={() => item.go && router.push(hrefOf(role, item.go))}
-            style={[kit.row, { alignItems: 'flex-start', gap: 10 }]}
+            style={[kit.row, { gap: 12 }]}
           >
             <View style={[styles.iconBox, { backgroundColor: TONE[item.tone ?? 'blue'].bg }]}>
               <Icon name={iconOf(item.icon)} size={16} color={TONE[item.tone ?? 'blue'].ink} />
@@ -160,8 +160,8 @@ export function ListView({ block, role, onOutcome }: { block: Extract<Block, { t
               <Text style={kit.text}>{item.title}</Text>
               {!!item.sub && <Text style={kit.muted}>{item.sub}</Text>}
               {!!item.meta && <Text style={kit.muted}>{item.meta}</Text>}
-              {!!item.chip && <Chip tone={item.chipTone}>{item.chip}</Chip>}
             </View>
+            {!!item.chip && <Chip tone={item.chipTone}>{`● ${item.chip}`}</Chip>}
             {!!item.go && <Text style={kit.muted}>›</Text>}
           </Pressable>
           <Actions actions={item.actions} onOutcome={onOutcome} />

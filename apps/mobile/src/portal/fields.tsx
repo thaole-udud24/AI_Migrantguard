@@ -5,14 +5,9 @@ import { useState } from 'react';
 import { Pressable, Switch, Text, TextInput, View } from 'react-native';
 import { Icon } from '../ui/Icon';
 import { Button, styles as kit } from '../ui/kit';
+import { PickerInput } from './Picker';
 
-const KEYBOARD = {
-  email: 'email-address',
-  number: 'decimal-pad',
-  date: 'numbers-and-punctuation',
-  time: 'numbers-and-punctuation',
-} as const;
-const PLACEHOLDER = { date: 'ngày/tháng/năm', time: 'giờ:phút' } as const;
+const KEYBOARD = { email: 'email-address', number: 'decimal-pad' } as const;
 
 export function FieldInput(props: {
   field: Field;
@@ -84,6 +79,8 @@ export function FieldInput(props: {
           </Text>
           <Button small kind="plain" label="Chọn tệp" onPress={() => void pick()} />
         </View>
+      ) : type === 'date' || type === 'month' || type === 'period' || type === 'time' ? (
+        <PickerInput kind={type} label={field.label} value={text} onChange={onChange} />
       ) : type !== 'bool' ? (
         <TextInput
           accessibilityLabel={field.label}
@@ -97,8 +94,6 @@ export function FieldInput(props: {
           secureTextEntry={type === 'password'}
           autoCapitalize={type === 'email' || type === 'password' ? 'none' : 'sentences'}
           keyboardType={KEYBOARD[type as keyof typeof KEYBOARD] ?? 'default'}
-          placeholder={PLACEHOLDER[type as keyof typeof PLACEHOLDER]}
-          placeholderTextColor={color.muted}
         />
       ) : null}
       {props.error ? (

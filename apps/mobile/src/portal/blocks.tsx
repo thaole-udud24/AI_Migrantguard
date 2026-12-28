@@ -7,7 +7,14 @@ import { Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-nati
 import { TONE } from './look';
 import { color, gradient } from '@migrantguard/ui-tokens';
 import { font } from '../ui/theme';
-import { formAction, submitAction, validate, type Block, type Values } from '@migrantguard/app-core';
+import {
+  formAction,
+  submitAction,
+  validate,
+  type Block,
+  type Values,
+  plainText,
+} from '@migrantguard/app-core';
 import { hrefOf } from './store';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -68,7 +75,7 @@ function ChatView({ block, onOutcome }: { block: Extract<Block, { type: 'chat' }
       {block.messages.length === 0 && <Text style={kit.muted}>Chưa có tin nhắn.</Text>}
       {block.messages.map((m) => (
         <View key={m.id} style={[styles.bubble, m.from === 'me' ? styles.mine : styles.theirs]}>
-          <Text style={[kit.text, m.from === 'me' && { color: color.surface }]}>{m.text}</Text>
+          <Text style={[kit.text, m.from === 'me' && { color: color.surface }]}>{plainText(m.text)}</Text>
           {!!m.source && <Text style={kit.muted}>{m.source}</Text>}
         </View>
       ))}
@@ -136,7 +143,7 @@ export function BlockView({ block, role, onOutcome }: { block: Block } & Props) 
                     style={StyleSheet.absoluteFill}
                   />
                 )}
-                <KpiArt hero={hero} index={i} go={item.go} label={item.label} ink={ink}>
+                <KpiArt hero={hero} index={i} go={item.go} label={item.label} ink={ink} trend={item.trend}>
                   <Text style={[styles.kpiValue, { color: ink }]}>{item.value}</Text>
                   {!!item.hint && <Text style={[kit.muted, { color: ink }]}>{item.hint}</Text>}
                 </KpiArt>
