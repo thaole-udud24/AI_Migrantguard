@@ -63,7 +63,7 @@ export const TONE: Record<Tone, string> = {
 
 export const Chip = ({ tone = 'grey', children }: { tone?: Tone; children: React.ReactNode }) => (
   <span
-    className={`inline-flex items-center rounded-full px-2.5 py-1 text-[11.5px] font-semibold whitespace-nowrap ${TONE[tone]}`}
+    className={`mg-text-badge inline-flex items-center rounded-full px-2.5 py-1 whitespace-nowrap ${TONE[tone]}`}
   >
     {children}
   </span>
@@ -76,7 +76,7 @@ export const BUTTON = {
 };
 
 export const BUTTON_BASE =
-  'inline-flex items-center justify-center gap-2 min-h-10 rounded-xl px-4 text-[13px] font-semibold mg-press focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5B84BF] disabled:opacity-50';
+  'mg-text-button inline-flex items-center justify-center gap-2 min-h-10 rounded-xl px-4 mg-press focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5B84BF] disabled:opacity-50';
 
 export function Card({
   title,
@@ -88,10 +88,10 @@ export function Card({
   children: React.ReactNode;
 }) {
   return (
-    <section className="bg-white rounded-2xl border border-[#E2E8F4] p-4 sm:p-5 mg-card-shadow mg-card min-w-0">
+    <section className="flex min-w-0 flex-col bg-white rounded-[20px] border border-[#E2E8F4] p-4 sm:p-5 mg-card-shadow mg-card">
       {(title || extra) && (
-        <div className="flex flex-wrap items-center gap-2 mb-3">
-          {title && <h2 className="font-display font-bold text-[15px] mr-auto">{title}</h2>}
+        <div className="flex shrink-0 flex-wrap items-center gap-2 mb-3">
+          {title && <h2 className="mg-text-card-title mr-auto">{title}</h2>}
           {extra}
         </div>
       )}

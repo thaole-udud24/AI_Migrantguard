@@ -14,14 +14,15 @@ import {
 } from '@migrantguard/app-core';
 import { Modal } from '@/components/ui/Modal';
 import { uploadFile } from '@/lib/client/files';
+import { PickerInput } from './Picker';
 import { usePortal } from './store';
 import { BUTTON, BUTTON_BASE } from './ui';
 
 const CHIP =
-  'inline-flex items-center gap-1.5 min-h-9 rounded-full border bg-white pl-2.5 pr-3.5 text-[12.5px] font-semibold whitespace-nowrap hover:bg-[#F1F5FC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3B5BA9]';
+  'mg-text-button inline-flex items-center gap-1.5 min-h-9 rounded-full border bg-white pl-2.5 pr-3.5 whitespace-nowrap hover:bg-[#F1F5FC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3B5BA9]';
 
 const INPUT =
-  'mg-field w-full min-h-11 rounded-xl border border-[#D5DDEC] bg-white px-3 text-sm focus-visible:outline-2 focus-visible:outline-[#5B84BF] aria-invalid:border-[#B03A55]';
+  'mg-field mg-text-body w-full min-h-11 rounded-xl border border-[#D5DDEC] bg-white px-3 focus-visible:outline-2 focus-visible:outline-[#5B84BF] aria-invalid:border-[#B03A55]';
 
 /** Puts what was read from a file into the fields this form has, and says how many it filled. */
 export function applyRead(fields: Field[], read: Values, change: (values: Values) => void): number {
@@ -49,7 +50,7 @@ function FileField({
         {...common}
         type="file"
         accept="image/jpeg,image/png,image/webp,application/pdf"
-        className={`${INPUT} py-2`}
+        className={`${INPUT} py-1.5 !text-[13px] file:mr-3 file:h-8 file:cursor-pointer file:rounded-lg file:border-0 file:bg-[#EEF2FA] file:px-3 file:text-xs file:font-semibold file:text-[#2B3656]`}
         onChange={async (e) => {
           const file = e.target.files?.[0];
           if (!server || !file) return onChange(file?.name ?? '');
@@ -69,7 +70,7 @@ function FileField({
           }
         }}
       />
-      <p role="status" className="text-xs text-[#5E6B8C]">
+      <p role="status" className="mg-text-helper text-[#5E6B8C]">
         {status || (server ? 'Ảnh hoặc PDF, tối đa 4 MB.' : 'Tài khoản dùng thử chỉ lưu tên tệp.')}
       </p>
     </>
@@ -101,7 +102,7 @@ export function FieldInput({
   return (
     <div className="space-y-1 min-w-0">
       {field.type === 'bool' ? (
-        <label className="flex items-start gap-3 text-sm py-1">
+        <label className="mg-text-body flex items-start gap-3 py-1">
           <input
             {...common}
             type="checkbox"
@@ -113,7 +114,7 @@ export function FieldInput({
         </label>
       ) : (
         <>
-          <label htmlFor={id} className="block text-xs font-semibold text-[#5E6B8C]">
+          <label htmlFor={id} className="mg-text-label block text-[#5E6B8C]">
             {field.label}
             {field.required && ' *'}
           </label>
@@ -138,15 +139,23 @@ export function FieldInput({
             />
           ) : field.type === 'file' ? (
             <FileField common={common} onChange={onChange} onRead={onRead} />
+          ) : field.type === 'date' ||
+            field.type === 'month' ||
+            field.type === 'period' ||
+            field.type === 'time' ? (
+            <PickerInput
+              kind={field.type}
+              common={common}
+              className={INPUT}
+              value={text}
+              onChange={onChange}
+            />
           ) : (
             <input
               {...common}
               className={INPUT}
               type={field.type === 'password' ? 'password' : 'text'}
               inputMode={field.type === 'number' ? 'decimal' : undefined}
-              placeholder={
-                field.type === 'date' ? 'ngày/tháng/năm' : field.type === 'time' ? 'giờ:phút' : undefined
-              }
               value={text}
               onChange={(e) => onChange(e.target.value)}
             />
@@ -154,11 +163,11 @@ export function FieldInput({
         </>
       )}
       {error ? (
-        <p id={`${id}-error`} role="alert" className="text-xs text-[#B03A55]">
+        <p id={`${id}-error`} role="alert" className="mg-text-helper font-medium text-[#B03A55]">
           {error}
         </p>
       ) : (
-        field.hint && field.type !== 'file' && <p className="text-xs text-[#5E6B8C]">{field.hint}</p>
+        field.hint && field.type !== 'file' && <p className="mg-text-helper text-[#5E6B8C]">{field.hint}</p>
       )}
     </div>
   );
@@ -170,12 +179,17 @@ export function ActionButton({
   onOutcome,
   compact,
   chip,
+  icon,
+  plus,
 }: {
   action: Action;
   onOutcome: (outcome: Outcome) => void;
   compact?: boolean;
   /** The outlined pill used for a screen's actions. */
   chip?: boolean;
+  /** Shown instead of the label, which stays as the button's name. */
+  icon?: React.ReactNode;
+  plus?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [values, setValues] = useState<Values>({});
@@ -194,10 +208,14 @@ export function ActionButton({
     <>
       <button
         type="button"
+        aria-label={icon ? action.label : undefined}
+        title={icon ? action.label : undefined}
         className={
-          chip
-            ? `${CHIP} ${action.variant === 'danger' ? 'text-[#B03A55] border-[#F0C9D2]' : 'text-[#2F5A94] border-[#CFD9EC]'}`
-            : `${BUTTON_BASE} ${BUTTON[action.variant ?? 'primary']} ${compact ? 'min-h-8 px-3 text-xs' : ''}`
+          icon
+            ? `mg-press grid size-8 place-items-center rounded-lg hover:bg-[#F3F6FC] ${action.variant === 'danger' ? 'text-[#C2546E]' : 'text-[#3F6AAE]'}`
+            : chip
+              ? `${CHIP} ${action.variant === 'danger' ? 'text-[#B03A55] border-[#F0C9D2]' : 'text-[#2F5A94] border-[#CFD9EC]'}`
+              : `${BUTTON_BASE} ${BUTTON[action.variant ?? 'primary']} ${compact ? 'min-h-8 px-3 !text-xs' : ''}`
         }
         onClick={() => {
           if (!asks) return run(action.initial ?? {});
@@ -206,8 +224,8 @@ export function ActionButton({
           setOpen(true);
         }}
       >
-        {chip && <Plus size={14} aria-hidden="true" />}
-        {action.label}
+        {(chip || plus) && <Plus size={14} aria-hidden="true" />}
+        {icon ?? action.label}
       </button>
       <Modal
         open={open}
@@ -226,7 +244,7 @@ export function ActionButton({
           }}
           noValidate
         >
-          {action.confirm && <p className="text-sm text-[#5E6B8C]">{action.confirm}</p>}
+          {action.confirm && <p className="mg-text-body text-[#5E6B8C]">{action.confirm}</p>}
           {action.fields?.map((field) => (
             <FieldInput
               key={field.key}

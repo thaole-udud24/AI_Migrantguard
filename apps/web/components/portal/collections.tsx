@@ -5,16 +5,16 @@ import Link from 'next/link';
 import { Search } from 'lucide-react';
 import { queryRows, type Block, type Outcome, type PageResult } from '@migrantguard/app-core';
 import { ActionButton } from './actions';
+import { EmptyState, kindOf } from './states';
 import { BUTTON, BUTTON_BASE, Card, Chip, Icon, TONE } from './ui';
 
-type Table = Extract<Block, { type: 'table' }>;
 type List = Extract<Block, { type: 'list' }>;
 interface Shared {
   base: string;
   onOutcome: (outcome: Outcome) => void;
 }
 
-function useQuery() {
+export function useQuery() {
   const [text, setText] = useState('');
   const [filter, setFilter] = useState<string>();
   const [page, setPage] = useState(1);
@@ -25,6 +25,7 @@ function useQuery() {
     setPage,
     setText: (v: string) => (setText(v), setPage(1)),
     setFilter: (v: string) => (setFilter(v), setPage(1)),
+    reset: () => (setText(''), setFilter(undefined), setPage(1)),
   };
 }
 
@@ -55,7 +56,7 @@ function Toolbar({
             placeholder="Tìm…"
             value={query.text}
             onChange={(e) => query.setText(e.target.value)}
-            className="w-full min-h-10 rounded-xl border border-[#D5DDEC] pl-9 pr-3 text-sm"
+            className="mg-text-body w-full min-h-10 rounded-xl border border-[#D5DDEC] pl-9 pr-3"
           />
         </label>
       )}
@@ -67,7 +68,7 @@ function Toolbar({
             type="button"
             aria-pressed={on}
             onClick={() => query.setFilter(option)}
-            className={`rounded-full min-h-9 px-3 text-xs font-semibold ${on ? 'bg-[#2B3656] text-white' : 'bg-[#EEF1F7] text-[#5E6B8C]'}`}
+            className={`mg-text-badge rounded-full min-h-9 px-3 ${on ? 'bg-[#2B3656] text-white' : 'bg-[#EEF1F7] text-[#5E6B8C]'}`}
           >
             {option}
           </button>
@@ -77,11 +78,30 @@ function Toolbar({
   );
 }
 
-function Pager({ result, query }: { result: PageResult<unknown>; query: ReturnType<typeof useQuery> }) {
+/** A search or filter that matches nothing is not the same as having no records. */
+export const NoMatch = ({ reset }: { reset: () => void }) => (
+  <EmptyState
+    kind="search"
+    title="Không tìm thấy kết quả phù hợp"
+    hint="Thử từ khóa hoặc bộ lọc khác."
+    action={{ label: 'Xóa bộ lọc', run: reset }}
+  />
+);
+
+export function Pager({
+  result,
+  query,
+}: {
+  result: PageResult<unknown>;
+  query: ReturnType<typeof useQuery>;
+}) {
   if (result.pages <= 1) return null;
-  const button = `${BUTTON_BASE} ${BUTTON.secondary} min-h-8 px-3 text-xs`;
+  const button = `${BUTTON_BASE} ${BUTTON.secondary} min-h-8 px-3 !text-xs`;
   return (
-    <nav aria-label="Phân trang" className="flex items-center justify-end gap-3 mt-3 text-xs text-[#5E6B8C]">
+    <nav
+      aria-label="Phân trang"
+      className="mg-text-helper flex items-center justify-end gap-3 mt-3 text-[#5E6B8C]"
+    >
       <span>
         {result.total} mục · trang {result.page}/{result.pages}
       </span>
@@ -102,83 +122,6 @@ function Pager({ result, query }: { result: PageResult<unknown>; query: ReturnTy
         Sau
       </button>
     </nav>
-  );
-}
-
-const Empty = ({ text }: { text: string }) => (
-  <p className="text-sm text-[#5E6B8C] py-6 text-center">{text}</p>
-);
-
-export function TableView({ block, onOutcome }: { block: Table } & Shared) {
-  const query = useQuery();
-  const result = queryRows(block.rows, (r) => Object.values(r.cells).join(' '), {
-    text: query.text,
-    filter: query.filter,
-    page: query.page,
-    groupOf: (r) => r.group,
-  });
-  const hasActions = block.rows.some((r) => r.actions?.length);
-  return (
-    <Card
-      title={block.title}
-      extra={block.actions?.map((a) => (
-        <ActionButton key={a.id} action={a} onOutcome={onOutcome} compact />
-      ))}
-    >
-      <Toolbar label={block.title} filters={block.filters} query={query} search={block.rows.length > 4} />
-      {result.total === 0 ? (
-        <Empty text={block.rows.length ? 'Không có dòng nào khớp.' : 'Chưa có dữ liệu.'} />
-      ) : (
-        <div className="relative overflow-x-auto">
-          <table className="w-full text-sm border-collapse max-sm:block">
-            <thead className="max-sm:sr-only">
-              <tr className="text-left text-xs text-[#5E6B8C]">
-                {block.columns.map((c) => (
-                  <th key={c.key} className="py-2 pr-3 font-semibold">
-                    {c.label}
-                  </th>
-                ))}
-                {hasActions && (
-                  <th className="py-2 font-semibold">
-                    <span className="sr-only">Thao tác</span>
-                  </th>
-                )}
-              </tr>
-            </thead>
-            <tbody className="max-sm:block">
-              {result.rows.map((row) => (
-                <tr key={row.id} className="mg-row border-t border-[#E2E8F4] align-middle max-sm:block max-sm:py-2">
-                  {block.columns.map((c) => (
-                    <td
-                      key={c.key}
-                      data-label={c.label}
-                      className="py-2.5 pr-3 max-sm:flex max-sm:justify-between max-sm:gap-4 max-sm:py-1 max-sm:pr-0 max-sm:text-right max-sm:before:content-[attr(data-label)] max-sm:before:text-left max-sm:before:text-xs max-sm:before:text-[#5E6B8C]"
-                    >
-                      {c.chips?.[row.cells[c.key]!] ? (
-                        <Chip tone={c.chips[row.cells[c.key]!]}>{row.cells[c.key]}</Chip>
-                      ) : (
-                        row.cells[c.key]
-                      )}
-                    </td>
-                  ))}
-                  {hasActions && (
-                    <td className="py-2 max-sm:block">
-                      <div className="flex justify-end gap-1.5">
-                        {row.actions?.map((a) => (
-                          <ActionButton key={a.id} action={a} onOutcome={onOutcome} compact />
-                        ))}
-                      </div>
-                    </td>
-                  )}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-      <Pager result={result} query={query} />
-      {block.note && <p className="text-xs text-[#5E6B8C] mt-3">{block.note}</p>}
-    </Card>
   );
 }
 
@@ -204,14 +147,22 @@ export function ListView({ block, base, onOutcome }: { block: List } & Shared) {
         search={Boolean(block.search) && block.items.length > 3}
       />
       {result.total === 0 ? (
-        <Empty text={block.items.length ? 'Không có mục nào khớp.' : (block.empty ?? 'Chưa có dữ liệu.')} />
+        <div className="flex flex-1 flex-col items-center justify-center">
+          {block.items.length ? (
+            <NoMatch reset={query.reset} />
+          ) : (
+            <EmptyState kind={kindOf(block.id, 'list')} title={block.empty ?? 'Chưa có mục nào'} />
+          )}
+        </div>
       ) : (
         <ul className="divide-y divide-[#E2E8F4]">
           {result.rows.map((item) => {
             const body = (
               <>
-                <span className="block text-sm font-semibold break-words">{item.title}</span>
-                {item.sub && <span className="block text-xs text-[#5E6B8C] break-words">{item.sub}</span>}
+                <span className="mg-text-body block font-semibold break-words">{item.title}</span>
+                {item.sub && (
+                  <span className="mg-text-helper block text-[#5E6B8C] break-words">{item.sub}</span>
+                )}
               </>
             );
             return (
@@ -228,7 +179,7 @@ export function ListView({ block, base, onOutcome }: { block: List } & Shared) {
                 ) : (
                   <div className="flex-1 min-w-40">{body}</div>
                 )}
-                {item.meta && <span className="text-xs text-[#5E6B8C]">{item.meta}</span>}
+                {item.meta && <span className="mg-text-helper text-[#5E6B8C]">{item.meta}</span>}
                 {item.chip && <Chip tone={item.chipTone}>{item.chip}</Chip>}
                 {item.actions?.map((a) => (
                   <ActionButton key={a.id} action={a} onOutcome={onOutcome} compact />
@@ -239,7 +190,7 @@ export function ListView({ block, base, onOutcome }: { block: List } & Shared) {
         </ul>
       )}
       <Pager result={result} query={query} />
-      {block.note && <p className="text-xs text-[#5E6B8C] mt-3">{block.note}</p>}
+      {block.note && <p className="mg-text-helper text-[#5E6B8C] mt-3">{block.note}</p>}
     </Card>
   );
 }

@@ -1,9 +1,8 @@
 'use client';
 
 import { Kpis } from './Kpis';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
-import { Send } from 'lucide-react';
 import {
   formAction,
   submitAction,
@@ -15,8 +14,10 @@ import {
 import { Modal } from '@/components/ui/Modal';
 import { ActionButton, applyRead, FieldInput } from './actions';
 import { ChartView } from './charts';
-import { ListView, TableView } from './collections';
-import { BUTTON, BUTTON_BASE, Card, TONE } from './ui';
+import { ChatView } from './Chat';
+import { ListView } from './collections';
+import { TableView } from './TableView';
+import { BUTTON, BUTTON_BASE, Chip, Card, TONE } from './ui';
 
 interface Props {
   base: string;
@@ -66,7 +67,7 @@ function FormView({ block, onOutcome }: { block: Extract<Block, { type: 'form' }
             />
           ))}
         </div>
-        {block.note && <p className="text-xs text-[#5E6B8C] mt-3">{block.note}</p>}
+        {block.note && <p className="mg-text-helper text-[#5E6B8C] mt-3">{block.note}</p>}
         <div className="flex flex-wrap gap-2 mt-4">
           <button type="submit" className={`${BUTTON_BASE} ${BUTTON[action.variant ?? 'primary']}`}>
             {action.label}
@@ -82,7 +83,7 @@ function FormView({ block, onOutcome }: { block: Extract<Block, { type: 'form' }
         title={action.title ?? action.label}
         maxWidthClass="max-w-md"
       >
-        <p className="text-sm text-[#5E6B8C]">{action.confirm}</p>
+        <p className="mg-text-body text-[#5E6B8C]">{action.confirm}</p>
         <div className="flex justify-end gap-2">
           <button
             type="button"
@@ -100,70 +101,6 @@ function FormView({ block, onOutcome }: { block: Extract<Block, { type: 'form' }
   );
 }
 
-function ChatView({ block, onOutcome }: { block: Extract<Block, { type: 'chat' }> } & Props) {
-  const [text, setText] = useState('');
-  const [error, setError] = useState('');
-  // The newest message stays in view.
-  const log = useRef<HTMLOListElement>(null);
-  const last = block.messages.at(-1)?.text;
-  useEffect(() => {
-    log.current?.scrollTo({ top: log.current.scrollHeight });
-  }, [last]);
-  return (
-    <Card>
-      <ol ref={log} className="space-y-3 max-h-96 overflow-y-auto mb-3" aria-live="polite">
-        {block.messages.length === 0 && (
-          <li className="text-sm text-[#5E6B8C] text-center py-6">Chưa có tin nhắn.</li>
-        )}
-        {block.messages.map((m) => (
-          <li key={m.id} className={`flex ${m.from === 'me' ? 'justify-end' : ''}`}>
-            <div
-              className={`max-w-[80%] rounded-2xl px-3.5 py-2.5 text-sm ${m.from === 'me' ? 'bg-[#2B3656] text-white' : 'bg-[#F3F6FC]'}`}
-            >
-              <p className="whitespace-pre-wrap break-words">{m.text}</p>
-              {m.source && <p className="text-[11px] opacity-70 mt-1">{m.source}</p>}
-            </div>
-          </li>
-        ))}
-      </ol>
-      <form
-        className="flex gap-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const outcome = block.send(text) ?? {};
-          if (outcome.errors) return setError(outcome.errors.text ?? '');
-          setText('');
-          setError('');
-          onOutcome(outcome);
-        }}
-      >
-        <input
-          aria-label={block.placeholder}
-          placeholder={block.placeholder}
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          className="flex-1 min-w-0 min-h-11 rounded-xl border border-[#D5DDEC] px-3 text-sm"
-        />
-        <button type="submit" aria-label="Gửi" className={`${BUTTON_BASE} ${BUTTON.primary}`}>
-          <Send size={16} aria-hidden="true" />
-        </button>
-      </form>
-      {error && (
-        <p role="alert" className="text-xs text-[#B03A55] mt-1">
-          {error}
-        </p>
-      )}
-      {block.actions && (
-        <div className="flex flex-wrap gap-2 mt-3">
-          {block.actions.map((a) => (
-            <ActionButton key={a.id} action={a} onOutcome={onOutcome} compact />
-          ))}
-        </div>
-      )}
-    </Card>
-  );
-}
-
 export function BlockView({ block, base, onOutcome }: { block: Block } & Props) {
   const shared = { base, onOutcome };
   switch (block.type) {
@@ -177,7 +114,7 @@ export function BlockView({ block, base, onOutcome }: { block: Block } & Props) 
       return <ChatView block={block} {...shared} />;
     case 'chart':
       return (
-        <Card title={block.title}>
+        <Card title={block.title} extra={block.unit && <Chip tone="blue">● {block.unit}</Chip>}>
           <ChartView block={block} />
         </Card>
       );
@@ -189,8 +126,8 @@ export function BlockView({ block, base, onOutcome }: { block: Block } & Props) 
           className={`rounded-2xl p-4 col-span-full flex flex-wrap items-center gap-3 ${TONE[block.tone]}`}
         >
           <div className="mr-auto min-w-52">
-            <p className="font-semibold text-sm">{block.title}</p>
-            {block.text && <p className="text-[13px] text-[#2B3656]">{block.text}</p>}
+            <p className="mg-text-label">{block.title}</p>
+            {block.text && <p className="mg-text-body text-[#2B3656]">{block.text}</p>}
           </div>
           {block.actions?.map((a) => (
             <ActionButton key={a.id} action={a} onOutcome={onOutcome} compact />
@@ -206,9 +143,9 @@ export function BlockView({ block, base, onOutcome }: { block: Block } & Props) 
                 <li
                   key={step}
                   aria-current={i === block.current ? 'step' : undefined}
-                  className={`flex items-center gap-2 rounded-full pl-1.5 pr-3 py-1.5 text-xs font-semibold ${i < block.current ? TONE.teal : i === block.current ? 'bg-[#2B3656] text-white' : TONE.grey}`}
+                  className={`mg-text-badge flex items-center gap-2 rounded-full pl-1.5 pr-3 py-1.5 ${i < block.current ? TONE.teal : i === block.current ? 'bg-[#2B3656] text-white' : TONE.grey}`}
                 >
-                  <span className="grid place-items-center size-5 rounded-full bg-white text-[#2B3656] text-[11px]">
+                  <span className="mg-text-caption grid place-items-center size-5 rounded-full bg-white text-[#2B3656]">
                     {i < block.current ? '✓' : i + 1}
                   </span>
                   {step}
@@ -222,7 +159,7 @@ export function BlockView({ block, base, onOutcome }: { block: Block } & Props) 
       return (
         <Card title={block.title}>
           <div
-            className={`space-y-1.5 text-sm ${block.mono ? 'font-mono text-[13px] whitespace-pre-wrap break-words' : ''}`}
+            className={`space-y-1.5 ${block.mono ? 'font-mono text-[13px] whitespace-pre-wrap break-words' : 'mg-text-body'}`}
           >
             {block.lines.map((line, i) => (
               <p key={i}>{line}</p>
@@ -244,8 +181,8 @@ export function BlockView({ block, base, onOutcome }: { block: Block } & Props) 
             {block.items.map((item) => (
               <li key={item.key} className="flex items-center gap-3 py-2.5">
                 <div className="mr-auto min-w-0">
-                  <p className="text-sm font-semibold">{item.label}</p>
-                  {item.sub && <p className="text-xs text-[#5E6B8C]">{item.sub}</p>}
+                  <p className="mg-text-body font-semibold">{item.label}</p>
+                  {item.sub && <p className="mg-text-helper text-[#5E6B8C]">{item.sub}</p>}
                 </div>
                 <button
                   type="button"
@@ -262,7 +199,7 @@ export function BlockView({ block, base, onOutcome }: { block: Block } & Props) 
               </li>
             ))}
           </ul>
-          {block.note && <p className="text-xs text-[#5E6B8C] mt-3">{block.note}</p>}
+          {block.note && <p className="mg-text-helper text-[#5E6B8C] mt-3">{block.note}</p>}
         </Card>
       );
   }

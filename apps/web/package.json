@@ -17,13 +17,18 @@
     "@migrantguard/domain": "workspace:*",
     "@migrantguard/i18n": "workspace:*",
     "@migrantguard/ui-tokens": "workspace:*",
+    "katex": "^0.16.47",
     "lucide-react": "^0.553.0",
     "motion": "^12.23.24",
     "next": "^15.4.9",
     "pg": "^8.23.1",
     "postcss": "^8.5.6",
     "react": "^19.2.1",
-    "react-dom": "^19.2.1"
+    "react-dom": "^19.2.1",
+    "react-markdown": "^10.1.0",
+    "rehype-katex": "^7.0.1",
+    "remark-gfm": "^4.0.1",
+    "remark-math": "^6.0.0"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "4.1.11",

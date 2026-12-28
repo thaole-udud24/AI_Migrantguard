@@ -27,6 +27,7 @@ import {
   langOf,
   setRenderLang,
 } from '@migrantguard/app-core';
+import { DataLoader } from './DataLoader';
 import { isSupportedLang, STORAGE_LANG_KEY } from '@migrantguard/i18n';
 import { saveDownload } from '@/lib/client/files';
 import { remote } from '@/lib/client/portal-remote';
@@ -57,6 +58,8 @@ interface Portal {
   session: Session | null;
   toast: string;
   notify: (message: string) => void;
+  /** The server account's data could not be read; what is on screen is not its records. */
+  loadFailed: boolean;
   /** Re-reads the server account's data. */
   refresh: () => Promise<void>;
 }
@@ -75,12 +78,14 @@ function useServerSync(store: Store, notify: (message: string) => void) {
   const name = session?.name ?? '';
   const [loaded, setLoaded] = useState('');
   const sync = useRef<ReturnType<typeof startServerSync>>(undefined);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   useEffect(() => {
     if (!email || !role) return;
     const current = startServerSync(store, remote, role, name, notify);
     sync.current = current;
-    void current.ready.then(() => {
+    void current.ready.then((ok) => {
+      setLoadFailed(!ok);
       firstLoad?.(store);
       firstLoad = undefined;
       setLoaded(email);
@@ -103,7 +108,7 @@ function useServerSync(store: Store, notify: (message: string) => void) {
   }, [store, email]);
 
   const refresh = useCallback(async () => sync.current?.refresh(), []);
-  return { loading: Boolean(email) && loaded !== email, refresh };
+  return { loading: Boolean(email) && loaded !== email, loadFailed, refresh };
 }
 
 const PortalContext = createContext<Portal | null>(null);
@@ -146,11 +151,7 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
   }, [toast]);
 
   if (!store) {
-    return (
-      <div className="min-h-dvh grid place-items-center text-sm text-muted" role="status">
-        Đang mở dữ liệu trên máy…
-      </div>
-    );
+    return <DataLoader label="Đang mở dữ liệu trên máy…" />;
   }
   return (
     <Ready store={store} toast={toast} notify={setToast}>
@@ -171,7 +172,7 @@ function Ready({
   children: React.ReactNode;
 }) {
   const version = useSyncExternalStore(store.subscribe, store.getVersion, store.getVersion);
-  const { loading, refresh } = useServerSync(store, notify);
+  const { loading, loadFailed, refresh } = useServerSync(store, notify);
   const lang = langOf(store);
   setRenderLang(lang);
   // The landing page has its own dictionary and must not be rewritten by this one.
@@ -182,18 +183,15 @@ function Ready({
       session: currentSession(store),
       toast,
       notify,
+      loadFailed,
       refresh,
     }),
     // version is what tells consumers the data changed
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [store, version, toast, notify],
+    [store, version, toast, notify, loadFailed],
   );
   if (loading) {
-    return (
-      <div className="min-h-dvh grid place-items-center text-sm text-muted" role="status">
-        Đang tải hồ sơ từ máy chủ…
-      </div>
-    );
+    return <DataLoader label="Đang tải hồ sơ từ máy chủ…" />;
   }
   return (
     <PortalContext.Provider value={value}>

@@ -80,25 +80,20 @@ export function Modal({
           >
             <div
               className={`flex items-start justify-between gap-4 px-6 py-5 border-b ${
-                tone === 'danger'
-                  ? 'bg-[#FDECEF] border-[#E8BCC8]'
-                  : 'bg-white border-[#E2E8F4]'
+                tone === 'danger' ? 'bg-[#FDECEF] border-[#E8BCC8]' : 'bg-white border-[#E2E8F4]'
               }`}
             >
               <div className="min-w-0">
                 <h2
                   id={titleId}
-                  className={`font-display text-xl font-bold tracking-tight break-words ${
+                  className={`mg-text-section-title break-words ${
                     tone === 'danger' ? 'text-[#9B2C3F]' : 'text-[#2B3656]'
                   }`}
                 >
                   {title}
                 </h2>
                 {description && (
-                  <p
-                    id={descId}
-                    className="mt-1 text-sm text-[#6B7794] leading-relaxed break-words"
-                  >
+                  <p id={descId} className="mg-text-body mt-1 leading-relaxed text-[#6B7794] break-words">
                     {description}
                   </p>
                 )}
@@ -112,9 +107,7 @@ export function Modal({
                 <X size={18} aria-hidden="true" />
               </button>
             </div>
-            <div className="px-6 py-5 overflow-y-auto overscroll-contain flex-1 space-y-4">
-              {children}
-            </div>
+            <div className="px-6 py-5 overflow-y-auto overscroll-contain flex-1 space-y-4">{children}</div>
             {footer && (
               <div className="px-6 py-4 bg-[#F8FAFE] border-t border-[#E2E8F4] flex flex-wrap items-center justify-end gap-3">
                 {footer}

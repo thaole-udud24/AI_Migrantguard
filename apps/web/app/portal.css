@@ -7,13 +7,13 @@
   isolation: isolate;
 }
 .mg-wave-top::before {
-  content: "";
+  content: '';
   position: absolute;
   inset: -68px 0 auto;
   height: 298px;
   z-index: -1;
   pointer-events: none;
-  background: url("/mg-wave-canvas.svg") repeat-x top left / 640px 220px;
+  background: url('/mg-wave-canvas.svg') repeat-x top left / 640px 220px;
   mask-image: linear-gradient(#000 35%, transparent);
 }
 
@@ -22,10 +22,12 @@
   overflow: hidden;
   background: linear-gradient(135deg, #5b84bf, #7e8fd0);
   color: #fff;
-  box-shadow: 0 8px 18px -10px rgba(43, 66, 120, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  box-shadow:
+    0 8px 18px -10px rgba(43, 66, 120, 0.7),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
 }
 .mg-btn::after {
-  content: "";
+  content: '';
   position: absolute;
   inset: 0 auto 0 -60%;
   width: 40%;
@@ -38,7 +40,11 @@
   left: 130%;
 }
 .mg-press {
-  transition: transform 0.15s ease, box-shadow 0.2s ease, background-color 0.2s ease, filter 0.2s ease;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.2s ease,
+    background-color 0.2s ease,
+    filter 0.2s ease;
 }
 .mg-press:hover:not(:disabled) {
   transform: translateY(-1px);
@@ -52,7 +58,9 @@
   transition: box-shadow 0.25s ease;
 }
 .mg-card:hover {
-  box-shadow: 0 2px 4px rgba(15, 26, 51, 0.05), 0 26px 52px -24px rgba(15, 26, 51, 0.3);
+  box-shadow:
+    0 2px 4px rgba(15, 26, 51, 0.05),
+    0 26px 52px -24px rgba(15, 26, 51, 0.3);
 }
 .mg-row {
   transition: background-color 0.15s ease;
@@ -62,7 +70,9 @@
 }
 
 .mg-field {
-  transition: border-color 0.15s ease, box-shadow 0.2s ease;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.2s ease;
 }
 .mg-field:hover {
   border-color: #afc0e0;
@@ -87,7 +97,12 @@
   appearance: none;
   cursor: pointer;
   padding-right: 32px;
-  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%235E6B8C' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  background: #fff
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%235E6B8C' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+    no-repeat right 10px center;
 }
 @supports (appearance: base-select) {
   .mg-select {
@@ -112,7 +127,11 @@
     box-shadow: 0 24px 50px -18px rgba(43, 54, 86, 0.4);
     opacity: 0;
     translate: 0 -6px;
-    transition: opacity 0.16s ease, translate 0.16s ease, display 0.16s allow-discrete, overlay 0.16s allow-discrete;
+    transition:
+      opacity 0.16s ease,
+      translate 0.16s ease,
+      display 0.16s allow-discrete,
+      overlay 0.16s allow-discrete;
   }
   .mg-select:open::picker(select) {
     opacity: 1;
@@ -125,7 +144,7 @@
     }
   }
   .mg-select::picker-icon {
-    content: "";
+    content: '';
     flex: none;
     width: 6px;
     height: 6px;
@@ -214,4 +233,85 @@
   .mg-btn::after {
     display: none;
   }
+}
+
+/* Markdown inside a chat message. */
+.mg-md {
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.mg-md > * + * {
+  margin-top: 0.6em;
+}
+.mg-md :is(h1, h2, h3, h4) {
+  font-weight: 700;
+  line-height: 1.35;
+}
+.mg-md h1 {
+  font-size: 1.15em;
+}
+.mg-md h2 {
+  font-size: 1.08em;
+}
+.mg-md :is(ul, ol) {
+  padding-left: 1.35em;
+}
+.mg-md ul {
+  list-style: disc;
+}
+.mg-md ol {
+  list-style: decimal;
+}
+.mg-md li + li {
+  margin-top: 0.25em;
+}
+.mg-md li > :is(ul, ol) {
+  margin-top: 0.25em;
+}
+.mg-md strong {
+  font-weight: 700;
+}
+.mg-md a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.mg-md blockquote {
+  border-left: 3px solid #8fa8d8;
+  padding-left: 0.75em;
+  opacity: 0.9;
+}
+.mg-md code {
+  font-family: var(--font-jetbrains), ui-monospace, monospace;
+  font-size: 0.9em;
+  background: rgb(91 132 191 / 0.14);
+  border-radius: 5px;
+  padding: 0.08em 0.35em;
+}
+.mg-md pre {
+  overflow-x: auto;
+  background: rgb(91 132 191 / 0.1);
+  border-radius: 10px;
+  padding: 0.7em 0.9em;
+}
+.mg-md pre code {
+  background: none;
+  padding: 0;
+}
+.mg-md-scroll,
+.mg-md .katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.mg-md table {
+  border-collapse: collapse;
+  font-size: 0.95em;
+}
+.mg-md :is(th, td) {
+  border: 1px solid rgb(91 132 191 / 0.3);
+  padding: 0.3em 0.7em;
+  text-align: left;
+}
+.mg-md th {
+  font-weight: 700;
+  background: rgb(91 132 191 / 0.1);
 }
