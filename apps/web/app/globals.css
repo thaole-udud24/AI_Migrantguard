@@ -3,6 +3,17 @@
 @import "@migrantguard/ui-tokens/tokens.css";
 @import "./portal.css";
 
+/* The families layout.tsx loads; without these every font utility falls back to the system font. */
+:root {
+  --font-bricolage: 'Bricolage Grotesque';
+  --font-be-vietnam: 'Be Vietnam Pro';
+  --font-jetbrains: 'JetBrains Mono';
+  --font-noto-thai: 'Noto Sans Thai';
+  --font-noto-myanmar: 'Noto Sans Myanmar';
+  --font-noto-khmer: 'Noto Sans Khmer';
+  --font-noto-devanagari: 'Noto Sans Devanagari';
+}
+
 @theme inline {
   --font-display: var(--font-bricolage), var(--font-be-vietnam), var(--font-noto-thai), var(--font-noto-myanmar), var(--font-noto-khmer), var(--font-noto-devanagari), ui-sans-serif, system-ui, sans-serif;
   --font-sans: var(--font-be-vietnam), var(--font-noto-thai), var(--font-noto-myanmar), var(--font-noto-khmer), var(--font-noto-devanagari), ui-sans-serif, system-ui, sans-serif;
