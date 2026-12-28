@@ -2,6 +2,7 @@
 @import "tw-animate-css";
 @import "@migrantguard/ui-tokens/tokens.css";
 @import "./portal.css";
+@import "./auth.css";
 
 /* The families layout.tsx loads; without these every font utility falls back to the system font. */
 :root {

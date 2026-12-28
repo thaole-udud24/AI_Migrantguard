@@ -39,8 +39,8 @@ export function createRemote(request: Request, onToken: (token?: string) => void
   return {
     call,
     signedIn: () => Boolean(token),
-    login: async (contact: string, password: string, code?: string) =>
-      keep(await auth<SignedIn>({ action: 'login', contact, password, code })),
+    login: async (contact: string, password: string, code?: string, remember = true) =>
+      keep(await auth<SignedIn>({ action: 'login', contact, password, code, remember })),
     /** Two-step sign-in of the signed-in account: `status`, `setup` (a new key), `enable`, `disable`. */
     secondFactor: (step: 'status' | 'setup' | 'enable' | 'disable', code?: string) =>
       auth<{ enabled: boolean; secret?: string; uri?: string }>({ action: `mfa-${step}`, code }),
@@ -52,6 +52,8 @@ export function createRemote(request: Request, onToken: (token?: string) => void
       });
       return { code: res.otpPreviewCode, phrase: res.recoveryPhrase, account: () => keep(res) };
     },
+    /** What sign-up asks after the code: where the signed-in worker works and how they use the app. */
+    saveProfile: (profile: Record<string, string | undefined>) => auth({ action: 'profile', ...profile }),
     verifyCode: (contact: string, code: string) => auth({ action: 'verify-otp', contact, code }),
     resetWithPhrase: (contact: string, recoveryPhrase: string, newPassword: string) =>
       auth({ action: 'reset-password', contact, recoveryPhrase, newPassword }),

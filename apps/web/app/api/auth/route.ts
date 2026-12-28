@@ -14,6 +14,7 @@ import {
   verifySameOrigin,
 } from '@/lib/api-helpers';
 import { isSupportedLang } from '@migrantguard/i18n';
+import { saveProfile, VALID_DATA_MODES, VALID_STAGES } from '@/lib/auth-profile';
 import {
   sanitizePlainText,
   validateLoginInput,
@@ -34,8 +35,6 @@ import type { DataMode, JourneyStage, SupportedLang } from '@/lib/types';
 import { generateRecoveryPhrase, normalizePhrase } from '@/lib/recovery-phrase';
 import { clearSecondFactor, manageSecondFactor, refuseCode } from '@/lib/second-factor';
 
-const VALID_STAGES = new Set<JourneyStage>(['pre_departure', 'contract_signing', 'working', 'wage_and_rights', 'returning']);
-const VALID_DATA_MODES = new Set<DataMode>(['local_only', 'with_specialist', 'multi_device']);
 const STRICT_AUTH_ACTIONS = new Set([
   'privileged-login',
   'claim-privileged',
@@ -151,6 +150,14 @@ async function handlePost(req: NextRequest) {
       });
     }
     return jsonResponse(result);
+  }
+
+  if (action === 'profile') {
+    const { session } = authenticateRequest(req);
+    const account = session && store.accounts.find((a) => a.id === session.sub);
+    if (!account || account.contactVerified === false) return jsonResponse({ error: 'Hãy đăng nhập lại.' }, 401);
+    saveProfile(account, body);
+    return jsonResponse({ user: toPublicUser(account) });
   }
 
   if (action === 'signup') {

@@ -32,7 +32,7 @@ export function withSession(handler: Handler): Handler {
     const body = (await req
       .clone()
       .json()
-      .catch(() => null)) as { action?: unknown; contact?: unknown } | null;
+      .catch(() => null)) as { action?: unknown; contact?: unknown; remember?: unknown } | null;
     if (body?.action === 'restore') return restore(req);
     const response = await handler(req);
     if (!response.ok) return response;
@@ -52,7 +52,8 @@ export function withSession(handler: Handler): Handler {
         return jsonResponse({ error }, 503);
       }
       const out = sent ? Response.json({ ...data, otpPreviewCode: undefined }, response) : response;
-      if (data.token) out.headers.append('Set-Cookie', setSessionCookie(data.token));
+      if (data.token)
+        out.headers.append('Set-Cookie', setSessionCookie(data.token, body?.remember !== false));
       return out;
     }
     return response;

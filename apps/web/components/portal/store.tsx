@@ -61,6 +61,12 @@ interface Portal {
   refresh: () => Promise<void>;
 }
 
+// Records written before the first load would be replaced by the server's copy, so they wait here.
+let firstLoad: ((store: Store) => void) | undefined;
+export const onFirstLoad = (write: (store: Store) => void) => {
+  firstLoad = write;
+};
+
 /** Mirrors the signed-in account's records with the server until they sign out. */
 function useServerSync(store: Store, notify: (message: string) => void) {
   const session = currentSession(store);
@@ -74,7 +80,11 @@ function useServerSync(store: Store, notify: (message: string) => void) {
     if (!email || !role) return;
     const current = startServerSync(store, remote, role, name, notify);
     sync.current = current;
-    void current.ready.then(() => setLoaded(email));
+    void current.ready.then(() => {
+      firstLoad?.(store);
+      firstLoad = undefined;
+      setLoaded(email);
+    });
     return () => {
       current.stop();
       sync.current = undefined;

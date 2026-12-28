@@ -1,4 +1,4 @@
-import { RegisterPage } from '@/components/portal/AuthPages';
+import { RegisterPage } from '@/components/portal/RegisterPage';
 
 export default function Page() {
   return <RegisterPage />;
