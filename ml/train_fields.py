@@ -1,11 +1,11 @@
 """Trains a field extractor for contract and payslip text on the synthetic documents of fields.py.
 
-    python train_fields.py
+    python train_fields.py [--out fields-small]
 
 The encoder is the pretrained multilingual-e5-small (MIT); the token classifier on top is new.
 Writes artifacts/fields-small, artifacts/training_log_fields.json and reports/fields.md.
 """
-import json, random, time
+import argparse, json, random, time
 
 import torch
 from transformers import AutoModelForTokenClassification, AutoTokenizer
@@ -39,17 +39,17 @@ def encode(tokenizer, batch):
     return enc, labels, offsets
 
 
-def read_spans(text, offsets, predicted):
-    """Token tags back to [(field, value)]."""
+def read_spans(text, offsets, predicted, tags):
+    """Token tags back to [(field, value)]. `tags` is the model's own list: older models know fewer fields."""
     spans = []
     previous = None
     for (a, b), index in zip(offsets, predicted):
         if b <= a:
             continue
-        field = TAGS[index][2:] or None
+        field = tags[index][2:] or None
         # The same field on the same line continues the value, and so does an I- token written
         # against it: "47" + ",435" is one amount even when the two halves were tagged differently.
-        glued = previous and field and TAGS[index].startswith("I-") and a == spans[-1][2]
+        glued = previous and field and tags[index].startswith("I-") and a == spans[-1][2]
         if glued or (field and field == previous and "\n" not in text[spans[-1][1]:b]):
             spans[-1][2] = b
         elif field:
@@ -65,8 +65,9 @@ def model_answers(model, tokenizer, docs):
         batch = docs[i:i + 32]
         enc, _, offsets = encode(tokenizer, batch)
         with torch.no_grad():
-            predicted = model(**enc).logits.argmax(-1).tolist()
-        answers += [read_spans(text, offsets[row], predicted[row]) for row, (_, text, _) in enumerate(batch)]
+            predicted = model(**enc.to(model.device)).logits.argmax(-1).tolist()
+        answers += [read_spans(text, offsets[row], predicted[row], model.config.id2label)
+                    for row, (_, text, _) in enumerate(batch)]
     return answers
 
 
@@ -100,13 +101,19 @@ def score(docs, answers):
 
 
 def main():
+    args = argparse.ArgumentParser()
+    args.add_argument("--out", default=OUT.name, help="folder under artifacts/; a new one keeps the served model")
+    name = args.parse_args().out
+    out = ROOT / "artifacts" / name
+    suffix = "" if name == OUT.name else f"_{name}"
     torch.manual_seed(SEED)
     tokenizer = AutoTokenizer.from_pretrained(BASE_MODEL)
     model = AutoModelForTokenClassification.from_pretrained(BASE_MODEL, num_labels=len(TAGS),
                                                             id2label=dict(enumerate(TAGS)),
                                                             label2id={t: i for i, t in enumerate(TAGS)})
-    train = dataset(4000, SEED)
-    tests = {"wordings seen in training": dataset(500, 101), "wordings never seen": dataset(500, 202, held_out=True)}
+    model.to("cuda" if torch.cuda.is_available() else "cpu")
+    train = dataset(7200, SEED)
+    tests = {"wordings seen in training": dataset(900, 101), "wordings never seen": dataset(900, 202, held_out=True)}
     steps = EPOCHS * ((len(train) + BATCH - 1) // BATCH)
     head = list(model.classifier.parameters())
     encoder = [p for name, p in model.named_parameters() if not name.startswith("classifier")]
@@ -122,7 +129,7 @@ def main():
         model.train()
         for i in range(0, len(train), BATCH):
             enc, labels, _ = encode(tokenizer, train[i:i + BATCH])
-            loss = model(**enc, labels=labels).loss
+            loss = model(**enc.to(model.device), labels=labels.to(model.device)).loss
             loss.backward()
             torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
             optimizer.step()
@@ -132,8 +139,8 @@ def main():
             if step % 25 == 0:
                 log["loss"].append({"step": step, "loss": round(loss.item(), 4)})
                 print(f"epoch {epoch + 1} step {step}/{steps} loss {loss.item():.4f}", flush=True)
-        model.save_pretrained(OUT)
-        tokenizer.save_pretrained(OUT)
+        model.save_pretrained(out)
+        tokenizer.save_pretrained(out)
     log["seconds"] = round(time.time() - started)
 
     report = ["# Field extraction from contract and payslip text", "",
@@ -150,8 +157,8 @@ def main():
                 report.append(f"| {system} | {lang} | {recall:.1f}% | {precision:.1f}% | {f1:.1f}% |")
                 log["test"][f"{name}/{system}/{lang}"] = [recall, precision, f1]
         report.append("")
-    (ROOT / "artifacts/training_log_fields.json").write_text(json.dumps(log, indent=2), encoding="utf-8")
-    (ROOT / "reports/fields.md").write_text("\n".join(report), encoding="utf-8")
+    (ROOT / f"artifacts/training_log_fields{suffix}.json").write_text(json.dumps(log, indent=2), encoding="utf-8")
+    (ROOT / f"reports/fields{suffix}.md").write_text("\n".join(report), encoding="utf-8")
     print("\n".join(report))
 
 

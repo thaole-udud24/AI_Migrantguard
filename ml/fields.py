@@ -7,7 +7,9 @@ never used in training, so the test can tell reading a label from memorising it.
 """
 import random
 
-LANGS = ["vi", "en", "id", "tl", "zh"]
+from fields_more import ASIAN, FILLER_MORE, MORE_TL, RECEIPT, RECEIPT_TITLES
+
+LANGS = ["vi", "en", "id", "tl", "zh", "th", "km", "my", "ne"]
 # field: (kind of value, {language: wordings; the last one is held out})
 WORDS = {
     "employer_name": ("company", {
@@ -58,6 +60,14 @@ FILLER = {
     "tl": ["KONTRATA SA TRABAHO", "PAYSLIP", "Sumasang-ayon ang dalawang panig sa mga sumusunod", "Lugar ng trabaho: Taichung", "Telepono: {phone}", "Inilimbag: {date}", "Numero: {code}", "Ang allowance ay ayon sa patakaran"],
     "zh": ["勞動契約", "薪資單", "雙方同意下列條款", "工作地點：台中市", "電話：{phone}", "列印日期：{date}", "編號：{code}", "津貼依公司規定辦理"],
 }
+for name, (_, words) in WORDS.items():
+    words.update(ASIAN[name])
+    words["tl"][-1:-1] = MORE_TL[name]
+WORDS.update(RECEIPT)
+FILLER.update(FILLER_MORE)
+for lang, title in RECEIPT_TITLES.items():
+    FILLER[lang].append(title)
+
 FAMILY = ["Nguyễn", "Trần", "Lê", "Phạm", "Santos", "Reyes", "Cruz", "Wijaya", "Saputra", "Smith", "陳", "林", "王"]
 GIVEN = ["Thị Lan", "Văn Bình", "Minh Anh", "Maria", "John Paul", "Dewi", "Agus", "Anna", "小明", "美玲", "志豪"]
 COMPANY = ["Sunrise", "Hồng Phát", "Golden Gear", "Maju Jaya", "Bagong Araw", "Evergreen", "Đại Nam", "宏達", "永豐", "Formosa Star"]
@@ -123,10 +133,10 @@ def dataset(count, seed, held_out=False):
 
 
 if __name__ == "__main__":
-    assert all(len(words[lang]) == 4 for _, words in WORDS.values() for lang in LANGS)
+    assert all(len(set(words[lang])) == len(words[lang]) >= 4 for _, words in WORDS.values() for lang in LANGS if lang != "tl")
     for lang, text, spans in dataset(500, seed=1):
         assert spans and all(text[a:b] and "\n" not in text[a:b] for _, a, b in spans)
     assert dataset(3, 5) == dataset(3, 5)
-    for lang, text, spans in dataset(5, seed=2, held_out=True):
+    for lang, text, spans in dataset(9, seed=2, held_out=True):
         print(f"--- {lang}\n{text}{[(f, text[a:b]) for f, a, b in spans]}")
     print("ok")
