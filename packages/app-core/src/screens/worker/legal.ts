@@ -1,4 +1,3 @@
-import { where } from '../shared.js';
 import { isServerAccount } from '../../auth.js';
 import { workCountry } from '../../law.js';
 import { str, today, type Ctx } from '../../context.js';
@@ -306,6 +305,40 @@ function sourceOf(ctx: Ctx, right: string): string {
   return rule ? str(rule, 'source') : 'Quyền này chưa gắn nguồn trong gói luật đang có.';
 }
 
+/** Law pack topics that matter at each stage. */
+const TOPICS_AT: Record<string, string[]> = {
+  'Tìm việc': ['broker_fee'],
+  'Ký hợp đồng': ['broker_fee', 'minimum_wage', 'housing_deduction'],
+  'Đang làm việc': ['minimum_wage', 'overtime', 'housing_deduction', 'passport_retention'],
+  'Có vấn đề': ['overtime', 'housing_deduction', 'passport_retention', 'notice_period'],
+  'Kết thúc': ['minimum_wage', 'overtime', 'notice_period'],
+};
+
+interface Right {
+  title: string;
+  source?: string;
+}
+
+/** A real account sees its law pack's rules, then the general rights the pack has no article for. */
+function rightsAt(ctx: Ctx, stage: string): Right[] {
+  const general = RIGHTS[stage]!.rights;
+  if (!isServerAccount(ctx.db)) return general.map((r) => ({ title: r, source: sourceOf(ctx, r) }));
+  const country = workCountry(ctx.db);
+  const rules = ctx.db
+    .list('law')
+    .filter((l) => str(l, 'country') === country && TOPICS_AT[stage]!.includes(str(l, 'keywords')));
+  const keepsPapers = rules.some((l) => str(l, 'keywords') === 'passport_retention');
+  return [
+    ...rules.map((l) => ({
+      title: str(l, 'topic'),
+      source: `${str(l, 'answer')} Nguồn: ${str(l, 'source')}`,
+    })),
+    ...general
+      .map((r) => ({ title: r.replace(/ · Điều \d+$/, '') }))
+      .filter((r) => !(keepsPapers && r.title === 'Được giữ giấy tờ tùy thân')),
+  ];
+}
+
 export const hoaTieu: Screen = {
   slug: 'hoa-tieu-quyen-loi',
   title: 'Hoa tiêu quyền lợi',
@@ -314,8 +347,6 @@ export const hoaTieu: Screen = {
   build: (ctx) => {
     const stage = str(settings(ctx), 'stage') || 'Đang làm việc';
     const content = RIGHTS[stage]!;
-    // Article numbers belong to the sample law; a real account sees the source its law pack gives.
-    const shown = (right: string) => where(ctx, right, right.replace(/ · Điều \d+$/, ''));
     return [
       {
         type: 'form',
@@ -334,22 +365,24 @@ export const hoaTieu: Screen = {
         type: 'list',
         id: 'rights',
         title: 'Quyền ở bước này',
-        items: content.rights.map((r, i) => ({
+        items: rightsAt(ctx, stage).map(({ title, source }, i) => ({
           id: `q${i}`,
-          title: shown(r),
+          title,
           icon: 'shield',
           tone: 'teal',
-          actions: [
-            {
-              id: `src${i}`,
-              label: 'Xem nguồn',
-              title: 'Xem nguồn quyền',
-              confirm: sourceOf(ctx, r),
-              submitLabel: 'Đóng',
-              variant: 'secondary',
-              run: () => ({}),
-            },
-          ],
+          actions: source
+            ? [
+                {
+                  id: `src${i}`,
+                  label: 'Xem nguồn',
+                  title: 'Xem nguồn quyền',
+                  confirm: source,
+                  submitLabel: 'Đóng',
+                  variant: 'secondary',
+                  run: () => ({}),
+                },
+              ]
+            : [],
         })),
       },
       {

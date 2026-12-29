@@ -22,7 +22,7 @@ import {
 import { checkPay, shiftHours } from './logic.js';
 import { closeCase } from './screens/specialist/common.js';
 import { openCase } from './screens/worker/support.js';
-import { findAnswer } from './screens/worker/legal.js';
+import { findAnswer, hoaTieu } from './screens/worker/legal.js';
 
 const context = (): Ctx => ({ db: new Store(seed), now: () => new Date(2026, 11, 24) });
 const ROLES: Role[] = ['worker', 'specialist', 'operator'];
@@ -224,4 +224,25 @@ test('law is looked up for the country the worker is working in', () => {
   expect(findAnswer(ctx, 'phí môi giới')).toBeNull();
   ctx.db.replace('law', [{ id: 'au', country: 'Úc', ...law }]);
   expect(findAnswer(ctx, 'phí môi giới')?.id).toBe('au');
+});
+
+test('a real account sees its law pack rights with their sources', () => {
+  const ctx = context();
+  adopt(ctx.db, { email: 'worker@example.com', name: 'A', role: 'worker' });
+  ctx.db.replace('contexts', [{ id: 'c', country: 'Đài Loan', state: 'Đang áp dụng' }]);
+  ctx.db.replace('law', [
+    {
+      id: 'o',
+      country: 'Đài Loan',
+      topic: 'Làm thêm',
+      keywords: 'overtime',
+      answer: '1.34×.',
+      source: 'LSA',
+    },
+  ]);
+  const list = hoaTieu.build(ctx).find((b) => b.type === 'list' && b.id === 'rights')!;
+  const items = list.type === 'list' ? list.items : [];
+  expect(items[0]).toMatchObject({ title: 'Làm thêm' });
+  expect(items[0]!.actions![0]!.confirm).toBe('1.34×. Nguồn: LSA');
+  expect(items.slice(1).every((i) => i.actions!.length === 0)).toBe(true);
 });
