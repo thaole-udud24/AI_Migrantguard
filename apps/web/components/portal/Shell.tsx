@@ -219,8 +219,8 @@ export function Shell({ role, children }: { role: Role; children: React.ReactNod
             aria-label="Vị trí"
             className="mr-auto hidden sm:flex items-center gap-2 text-[12.5px] text-[#7885A6] truncate"
           >
-            <span>{tr(lang, screen?.group ?? ROLE_LABEL[role])}</span>
-            <span aria-hidden="true" className="opacity-55">
+            <span className="hidden lg:inline">{tr(lang, screen?.group ?? ROLE_LABEL[role])}</span>
+            <span aria-hidden="true" className="hidden lg:inline opacity-55">
               ›
             </span>
             <b className="font-semibold text-[#33405E] truncate">

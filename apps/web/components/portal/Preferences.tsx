@@ -18,8 +18,8 @@ import { remote } from '@/lib/client/portal-remote';
 import { usePortal } from './store';
 
 const SELECT =
-  'mg-select mg-field h-10 w-full rounded-xl border border-[#DDE4EF] pl-2.5 sm:pl-8 text-[12px] font-semibold text-[#33405E]';
-const ICON = 'max-sm:hidden pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[#5E6B8C]';
+  'mg-select mg-field h-10 w-full rounded-xl border border-[#DDE4EF] pl-2.5 lg:pl-8 text-[12px] font-semibold text-[#33405E]';
+const ICON = 'max-lg:hidden pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[#5E6B8C]';
 
 export function Preferences() {
   const { ctx, notify } = usePortal();
@@ -34,7 +34,7 @@ export function Preferences() {
 
   return (
     <>
-      <div className="relative w-[108px] shrink-0 sm:w-[168px]">
+      <div className="relative w-[108px] shrink-0 lg:w-[168px]">
         <Globe size={15} className={ICON} aria-hidden="true" />
         <select
           aria-label={tr(lang, 'Ngôn ngữ')}
@@ -54,7 +54,7 @@ export function Preferences() {
           ))}
         </select>
       </div>
-      <div className="relative w-[78px] sm:w-[116px] shrink-0">
+      <div className="relative w-[78px] lg:w-[116px] shrink-0">
         <Banknote size={15} className={ICON} aria-hidden="true" />
         <select
           aria-label={tr(lang, 'Tiền tệ')}
