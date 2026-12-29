@@ -12,7 +12,7 @@ import {
 } from '@/lib/ai/prompts';
 import { retrieveBitemporalRag } from '@/lib/ai/rag';
 import { findEvidence } from '@/lib/ai/evidence';
-import { coverage } from '@/lib/ai/passages';
+import { coverage, MIN_COVERAGE } from '@/lib/ai/passages';
 import { getGeminiToolDeclarations, type AiCallerRole } from '@/lib/ai/tools';
 import { authenticateRequest, jsonResponse, SECURITY_HEADERS, verifySameOrigin } from '@/lib/api-helpers';
 import { checkRateLimit, getServerStore, recordAudit, ROLE_RATE_LIMITS } from '@/lib/server-store';
@@ -218,11 +218,18 @@ export async function handleAgentRequest(req: NextRequest) {
   if (!evidence.length && !relevant && !hasAttachments && !piiShortfall.redactedText && !contractSnippet)
     return noEvidenceReply(ctx, lawPackLabel, guardrailFlags);
 
+  // Each retrieved rule once; only those that match the question, when any does.
+  const retrieved = [...new Set(rag.chunks.map((c) => c.ruleId))].flatMap((id) =>
+    approvedRules.filter((r) => r.id === id),
+  );
+  const matching = retrieved.filter(
+    (r) => coverage(piiQuestion.redactedText, `${r.title} ${r.summary}`) >= MIN_COVERAGE,
+  );
   const rulesAnswer = buildDeterministicFallback({
     countryName: approvedLawPack.countryName,
     lawPackVersion: approvedLawPack.version,
     effectiveFrom: approvedLawPack.effectiveFrom,
-    chunks: rag.chunks,
+    rules: matching.length ? matching : retrieved.slice(0, 3),
     shortfallSummary: piiShortfall.redactedText,
     hasAttachments,
     lang,

@@ -46,38 +46,36 @@ export function buildMultimodalUserContent(
   return parts;
 }
 
+/** The answer without a model: the matching rules as a Markdown list, in plain words. */
 export function buildDeterministicFallback(params: {
   countryName: string;
   lawPackVersion: string;
   effectiveFrom: string;
-  chunks: { title: string; text: string; sourceCitation: string }[];
+  rules: { title: string; summary: string; sourceCitation: string }[];
   shortfallSummary: string;
   hasAttachments: boolean;
   lang: SupportedLang;
 }): string {
-  if (params.lang === 'en') {
-    return [
-      `Based on verified Law Pack ${params.countryName} ${params.lawPackVersion} (effective ${params.effectiveFrom}):`,
-      ...params.chunks.slice(0, 3).map((c) => `• ${c.title}: ${c.text} (${c.sourceCitation}).`),
-      params.shortfallSummary ? `• Payroll context: ${params.shortfallSummary}` : '',
-      params.hasAttachments
-        ? '• The attached document was checked, but the AI answer is unavailable right now — please try again later.'
-        : '',
-      'Safe next step: keep sealed SHA-256 evidence on your device, send a polite written question to HR, or share a time-limited 14-day grant with a verified specialist.',
-    ]
-      .filter(Boolean)
-      .join('\n');
-  }
-
-  return [
-    `Dựa trên Gói luật đã duyệt ${params.countryName} ${params.lawPackVersion} (hiệu lực từ ${params.effectiveFrom}):`,
-    ...params.chunks.slice(0, 3).map((c) => `• ${c.title}: ${c.text} (${c.sourceCitation}).`),
-    params.shortfallSummary ? `• Ngữ cảnh đối chiếu hiện tại: ${params.shortfallSummary}` : '',
-    params.hasAttachments
-      ? '• Tệp đính kèm đã được kiểm tra định dạng và băm vân tay SHA-256 tạm thời (không lưu máy chủ). Trợ lý AI hiện tạm gián đoạn — vui lòng thử lại sau.'
+  const en = params.lang === 'en';
+  const day = params.effectiveFrom.split('-').reverse().join('/');
+  const list = [
+    ...params.rules.map((r) => `- **${r.title}:** ${r.summary} _(${r.sourceCitation})_`),
+    params.shortfallSummary
+      ? `- **${en ? 'Payroll context' : 'Đối chiếu hiện tại'}:** ${params.shortfallSummary}`
       : '',
-    'Bước tiếp theo an toàn: lưu bằng chứng vào Kho cục bộ (Z0), gửi câu hỏi lịch sự bằng văn bản cho Nhân sự, hoặc mở quyền chia sẻ có hạn 14 ngày cho chuyên viên đã xác minh.',
-  ]
-    .filter(Boolean)
-    .join('\n');
+    params.hasAttachments
+      ? en
+        ? '- The attachment was not read: the AI answer is unavailable right now, please try again later.'
+        : '- Tệp đính kèm chưa được đọc: trợ lý AI đang tạm gián đoạn, vui lòng thử lại sau.'
+      : '',
+  ];
+  return [
+    en
+      ? `Based on the approved law pack ${params.countryName} ${params.lawPackVersion} (in force from ${day}):`
+      : `Theo gói luật đã duyệt ${params.countryName} ${params.lawPackVersion} (hiệu lực từ ${day}):`,
+    list.filter(Boolean).join('\n'),
+    en
+      ? '**Next step:** keep your evidence, ask HR politely in writing, or share your case with a verified specialist.'
+      : '**Bước tiếp theo:** giữ lại bằng chứng, gửi câu hỏi bằng văn bản cho Nhân sự, hoặc mở ca hỗ trợ với chuyên viên đã xác minh.',
+  ].join('\n\n');
 }
