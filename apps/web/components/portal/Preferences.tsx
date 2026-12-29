@@ -34,7 +34,7 @@ export function Preferences() {
 
   return (
     <>
-      <div className="relative w-[108px] shrink-0 lg:w-[150px]">
+      <div className="relative w-[108px] shrink-0 sm:w-[168px]">
         <Globe size={15} className={ICON} aria-hidden="true" />
         <select
           aria-label={tr(lang, 'Ngôn ngữ')}
@@ -54,7 +54,7 @@ export function Preferences() {
           ))}
         </select>
       </div>
-      <div className="relative w-[78px] sm:w-[96px] shrink-0">
+      <div className="relative w-[78px] sm:w-[116px] shrink-0">
         <Banknote size={15} className={ICON} aria-hidden="true" />
         <select
           aria-label={tr(lang, 'Tiền tệ')}

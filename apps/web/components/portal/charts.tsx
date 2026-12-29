@@ -23,7 +23,7 @@ function Donut({ block, empty, summary }: { block: Chart; empty: boolean; summar
   const data = block.series[0]!.values.map((v) => Math.max(0, v ?? 0));
   const total = data.reduce((a, b) => a + b, 0) || 1;
   return (
-    <div className="flex flex-wrap items-center gap-5">
+    <div className="flex flex-wrap items-center justify-center gap-x-10 gap-y-5">
       <div className="relative shrink-0">
         <svg viewBox="0 0 42 42" className="mg-reveal size-32 -rotate-90" role="img" aria-label={summary}>
           <circle cx="21" cy="21" r="15.9" fill="none" strokeWidth="6" stroke="#E8EDF6" />
@@ -45,7 +45,10 @@ function Donut({ block, empty, summary }: { block: Chart; empty: boolean; summar
         </svg>
         {!empty && (
           <span className="absolute inset-0 grid place-content-center text-center">
-            <b className="font-display text-lg leading-none">{fmt(total)}</b>
+            {/* A long total would run over the ring. */}
+            <b className={`font-display leading-none ${fmt(total).length > 8 ? 'text-xs' : 'text-lg'}`}>
+              {fmt(total)}
+            </b>
             {block.unit && <span className="mg-text-caption text-[#5E6B8C]">{block.unit}</span>}
           </span>
         )}
@@ -55,7 +58,7 @@ function Donut({ block, empty, summary }: { block: Chart; empty: boolean; summar
           </span>
         )}
       </div>
-      <ul className="mg-text-helper space-y-1.5 flex-1 min-w-40">
+      <ul className="mg-text-helper space-y-1.5 flex-1 min-w-40 max-w-72">
         {block.labels.map((label, i) => (
           <li key={label} className="flex items-center gap-2 tabular-nums">
             <span className="size-2.5 rounded-full" style={{ background: COLORS[i % COLORS.length] }} />
