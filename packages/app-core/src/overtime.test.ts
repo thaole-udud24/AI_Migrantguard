@@ -41,7 +41,7 @@ describe('overtime from the law pack', () => {
   const line = (more: Record<string, number>, logged: Row[] = day) =>
     checkPay(
       { id: 'p', period: 'Tháng 12/2026', otHours: 3, ...more },
-      { id: 'contract', hourly: 100, housing: 2500 },
+      { id: 'contract', hourly: 100, housing: '2500' }, // the contract form stores text
       [],
       logged,
       law,

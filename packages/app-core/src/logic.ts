@@ -198,7 +198,7 @@ export function checkPay(
         : 'Lệch';
   // With no percentage rule, the deduction may not exceed what the contract agreed.
   const maxDeduction =
-    maxHousing === null ? n(contract, 'housing') || null : base !== null ? (base * maxHousing) / 100 : null;
+    maxHousing === null ? Number(contract.housing) || null : base !== null ? (base * maxHousing) / 100 : null;
 
   const meal = n(payslip, 'meal') ?? 0;
   // What should reach the worker: logged hours count before the payslip's, and only the lawful
