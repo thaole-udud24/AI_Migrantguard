@@ -230,7 +230,6 @@ export async function handleAgentRequest(req: NextRequest) {
     lawPackVersion: approvedLawPack.version,
     effectiveFrom: approvedLawPack.effectiveFrom,
     rules: matching.length ? matching : retrieved.slice(0, 3),
-    shortfallSummary: piiShortfall.redactedText,
     hasAttachments,
     lang,
   });

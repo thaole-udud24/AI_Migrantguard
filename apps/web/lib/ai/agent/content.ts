@@ -52,7 +52,6 @@ export function buildDeterministicFallback(params: {
   lawPackVersion: string;
   effectiveFrom: string;
   rules: { title: string; summary: string; sourceCitation: string }[];
-  shortfallSummary: string;
   hasAttachments: boolean;
   lang: SupportedLang;
 }): string {
@@ -60,9 +59,6 @@ export function buildDeterministicFallback(params: {
   const day = params.effectiveFrom.split('-').reverse().join('/');
   const list = [
     ...params.rules.map((r) => `- **${r.title}:** ${r.summary} _(${r.sourceCitation})_`),
-    params.shortfallSummary
-      ? `- **${en ? 'Payroll context' : 'Đối chiếu hiện tại'}:** ${params.shortfallSummary}`
-      : '',
     params.hasAttachments
       ? en
         ? '- The attachment was not read: the AI answer is unavailable right now, please try again later.'

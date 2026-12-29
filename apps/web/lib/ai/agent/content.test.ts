@@ -8,7 +8,6 @@ test('the no-model answer is a short list without internal codes', () => {
     lawPackVersion: '2026.11',
     effectiveFrom: '2026-01-01',
     rules: [{ title: 'Làm thêm', summary: '2 giờ đầu 1.34×.', sourceCitation: 'LSA · Điều 24' }],
-    shortfallSummary: '',
     hasAttachments: false,
     lang: 'vi',
   });
