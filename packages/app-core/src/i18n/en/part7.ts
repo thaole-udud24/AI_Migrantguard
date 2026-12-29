@@ -1,9 +1,5 @@
 export const PART7: Record<string, string> = {
-  'Giờ làm theo tuần · 4 tuần gần nhất': 'Weekly hours · last 4 weeks',
-  'Tuần 1': 'Week 1',
-  'Tuần 2': 'Week 2',
-  'Tuần 3': 'Week 3',
-  'Tuần 4': 'Week 4',
+  'Giờ làm theo tuần': 'Weekly hours',
   'Thực tế': 'Actual',
   'Theo hợp đồng': 'Per contract',
   'Thu nhập đi về đâu': 'Where the income goes',

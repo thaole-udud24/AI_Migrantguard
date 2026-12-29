@@ -33,3 +33,19 @@ export function monthlyTotals(
     return inside.length ? inside.reduce((total, e) => total + e.amount, 0) : null;
   });
 }
+
+/** A month ("MM/YYYY") cut into seven-day spans; the last one holds what is left after day 28. */
+export function weekSpans(period: string) {
+  const [month, year] = period.split('/').map(Number) as [number, number];
+  const last = new Date(year, month, 0).getDate();
+  const two = (n: number) => String(n).padStart(2, '0');
+  return [1, 8, 15, 22, 29]
+    .filter((from) => from <= last)
+    .map((from) => {
+      const to = Math.min(from + 6, last);
+      let workdays = 0;
+      // Sundays off: a full week is the six working days of a 48-hour contract.
+      for (let day = from; day <= to; day++) if (new Date(year, month - 1, day).getDay()) workdays++;
+      return { from, to, workdays, label: `${two(from)}–${two(to)}/${two(month)}` };
+    });
+}

@@ -1,4 +1,4 @@
-import { monthTicks } from '../../chart.js';
+import { monthTicks, weekSpans } from '../../chart.js';
 import { currenciesOf, money } from '../../i18n/index.js';
 import { addAction, fmt, num, str } from '../../context.js';
 import { checkPay, hoursSummary } from '../../logic.js';
@@ -37,6 +37,7 @@ export const tongQuan: Screen = {
     const period = currentPeriod(ctx, ctx.db.list('shifts'));
     const shifts = ctx.db.list('shifts').filter((s) => str(s, 'date').slice(3) === period);
     const hours = hoursSummary(shifts);
+    const weeks = weekSpans(period);
     const slip = ctx.db.list('payslips')[0];
     const contracted = num(ctx.db.get('contracts', 'contract'), 'base');
     // Without both documents there is nothing to compare, and "matches" would be a lie.
@@ -88,21 +89,21 @@ export const tongQuan: Screen = {
       },
       {
         type: 'chart',
-        title: 'Giờ làm theo tuần · 4 tuần gần nhất',
+        title: `Giờ làm theo tuần · Tháng ${period}`,
         chart: 'bars',
-        labels: ['Tuần 1', 'Tuần 2', 'Tuần 3', 'Tuần 4'],
+        labels: weeks.map((w) => w.label),
         series: [
           {
             name: 'Thực tế',
-            values: [1, 8, 15, 22].map((start) => {
+            values: weeks.map(({ from, to }) => {
               const week = shifts.filter((s) => {
                 const day = Number(str(s, 'date').slice(0, 2));
-                return day >= start && day < start + 7;
+                return day >= from && day <= to;
               });
               return week.length ? hoursSummary(week).total : null;
             }),
           },
-          ...(contracted ? [{ name: 'Theo hợp đồng', values: [48, 48, 48, 48] }] : []),
+          ...(contracted ? [{ name: 'Theo hợp đồng', values: weeks.map((w) => w.workdays * 8) }] : []),
         ],
       },
       {
