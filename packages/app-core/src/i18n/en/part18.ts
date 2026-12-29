@@ -180,6 +180,9 @@ export const PART18: Record<string, string> = {
   'Nhóm tối thiểu do Quản trị đặt': 'Minimum group size set by Administration',
   'đang đăng nhập': 'signed in',
   'Thiết bị này': 'This device',
+  'Ví dụ minh họa': 'Illustration',
+  'Một số mục trên màn này là số liệu mẫu để trình diễn, không phải dữ liệu của bạn.':
+    'Some items on this screen are sample figures for demonstration, not your data.',
   'Đang đăng nhập': 'Signed in now',
   'Mã khôi phục 12 từ được cấp khi tạo tài khoản và chỉ hiện một lần.':
     'A 12-word recovery code is issued when the account is created and is shown only once.',

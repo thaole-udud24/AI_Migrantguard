@@ -4,6 +4,7 @@ import { Store } from '../store.js';
 import { blankRows } from './collections.js';
 import { mirror } from './mirror.js';
 import { caseSource } from './cases.js';
+import { connectBlocks } from './connect.js';
 import { recordSource } from './records.js';
 import type { Call } from './request.js';
 import { isoDate, viDate, workerSource, type WorkerData } from './worker.js';
@@ -130,4 +131,19 @@ test('a family grant added by the worker reaches the server', async () => {
       }),
     ],
   ]);
+});
+
+test('sample blocks reach a server account only when it asks for examples, and say so', () => {
+  const ctx = { db: new Store(seed), now: () => new Date(2026, 11, 30) };
+  const show = () =>
+    connectBlocks(
+      [
+        { type: 'text', sample: true, title: 'Khôi phục', lines: [] },
+        { type: 'text', sample: true, title: 'Gói luật', lines: [] },
+      ],
+      { slug: 'x', role: 'worker', ctx, remote: {} as never, notify() {}, refresh: async () => {} },
+    ).map((block) => ('title' in block ? block.title : ''));
+  expect(show()).toEqual([]);
+  ctx.db.update('settings', 'settings', { examples: true });
+  expect(show()).toEqual(['Ví dụ minh họa', 'Gói luật']);
 });

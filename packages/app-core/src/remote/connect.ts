@@ -95,13 +95,27 @@ export function connectBlocks(
 ): Block[] {
   const { slug, role, ctx, remote, notify, refresh } = options;
   const failed = (error: unknown) => notify(messageOf(error));
-  const real = blocks
-    .filter((block) => !block.sample)
+  // A demonstration account may ask to see the illustrations too; they are then announced as such.
+  const examples = ctx.db.get('settings', 'settings')?.examples === true;
+  // Never the sample recovery code: a real person could take it for theirs.
+  const hidden = (block: Block) =>
+    Boolean(block.sample) && (!examples || ('title' in block && block.title === 'Khôi phục'));
+  const real: Block[] = blocks
+    .filter((block) => !hidden(block))
     // The sample verification results must not sit next to a real person's case.
     .filter((block) => !('id' in block && block.id === 'verify' && role === 'specialist'))
     .map((block) =>
-      block.type === 'kpis' ? { ...block, items: block.items.filter((item) => !item.sample) } : block,
+      block.type === 'kpis' && !examples
+        ? { ...block, items: block.items.filter((item) => !item.sample) }
+        : block,
     );
+  if (blocks.some((block) => block.sample && !hidden(block)))
+    real.unshift({
+      type: 'banner',
+      tone: 'amber',
+      title: 'Ví dụ minh họa',
+      text: 'Một số mục trên màn này là số liệu mẫu để trình diễn, không phải dữ liệu của bạn.',
+    });
 
   if (slug === 'nguon-luat' && role === 'operator')
     return [
