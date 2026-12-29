@@ -88,11 +88,47 @@ export function loggedOvertime(shifts: Row[], period: unknown): Overtime | null 
   return days ? sum : null;
 }
 
+/** Daily overtime tiers: `first` applies to the first `firstHours` of a day, `after` to the rest. */
+export interface OvertimeLaw {
+  first: number;
+  after: number;
+  firstHours: number;
+}
+
+/** Reads the overtime rate of the approved law pack for the work country; null when it gives none. */
+export function overtimeLaw(law: Row[], country: string | undefined): OvertimeLaw | null {
+  const row = law.find(
+    (r) => r.keywords === 'overtime' && r.country === country && typeof r.bps === 'number',
+  );
+  if (!row) return null;
+  const first = (row.bps as number) / 10000;
+  const formula = String(row.formula ?? '');
+  const hours = /overtime_(\d+)h\b/.exec(formula);
+  const after = /overtime_after >= base_hourly \* (\d+(?:\.\d+)?)/.exec(formula);
+  return hours && after
+    ? { first, after: Number(after[1]), firstHours: Number(hours[1]) }
+    : { first, after: first, firstHours: Infinity };
+}
+
+/** Logged overtime of ordinary days that lies past the first tier. */
+function hoursPastTier(shifts: Row[], period: unknown, firstHours: number): number {
+  return shifts.reduce((sum, shift) => {
+    const day = shift.holiday === true ? null : loggedOvertime([shift], period);
+    return sum + Math.max(0, (day?.total ?? 0) - firstHours);
+  }, 0);
+}
+
 /**
  * Compares a payslip with the contract, the approved rules, the shift log and the money received.
  * A missing input gives "Chưa đủ dữ liệu", never zero.
  */
-export function checkPay(payslip: Row, contract: Row, rules: Row[], shifts: Row[] = []): PayLine[] {
+export function checkPay(
+  payslip: Row,
+  contract: Row,
+  rules: Row[],
+  shifts: Row[] = [],
+  law: OvertimeLaw | null = null,
+): PayLine[] {
   const n = (row: Row | undefined, key: string) =>
     typeof row?.[key] === 'number' ? (row[key] as number) : null;
   // A new account's contract holds zeros: nothing has been entered yet.
@@ -132,19 +168,49 @@ export function checkPay(payslip: Row, contract: Row, rules: Row[], shifts: Row[
   const logged = loggedOvertime(shifts, payslip.period);
   const ordinary: [string, number][] | null = otHours === null ? null : [['OT_01', otHours]];
   // The log says what kind the payslip's hours were only when the two agree on how many there are.
-  const expectedOt = otPayFor(logged && otHours === logged.total ? byKind(logged) : ordinary);
+  // An approved rule of the portal wins; without one the law pack's daily tiers apply.
+  const tiers = rate('OT_01') === null && hourly !== null ? law : null;
+  const tierPay = (hours: number, past: number) =>
+    (calcPayMinor(Math.round(hourly! * 100), (hours - past) * 60, tiers!.first * 10000)! +
+      calcPayMinor(Math.round(hourly! * 100), past * 60, tiers!.after * 10000)!) /
+    100;
+  // The pack states no night or holiday rate, so such hours leave the amount unknown.
+  const tierOwed =
+    tiers && logged && !logged.night && !logged.holiday
+      ? tierPay(logged.total, hoursPastTier(shifts, payslip.period, tiers.firstHours))
+      : null;
+  let expectedOt = otPayFor(logged && otHours === logged.total ? byKind(logged) : ordinary);
+  let shortOfFloor = false;
+  if (tiers && otHours !== null) {
+    if (logged && otHours === logged.total) expectedOt = tierOwed;
+    else {
+      // Without the daily split only the lowest lawful amount is known: enough to flag, not to confirm.
+      const floor = tierPay(otHours, 0);
+      shortOfFloor = paidOt !== null && paidOt < floor - 0.5;
+      expectedOt = shortOfFloor || tiers.firstHours === Infinity ? floor : null;
+    }
+  }
   const equal = (expected: number | null, paid: number | null): CheckStatus =>
     expected === null || paid === null
       ? 'Chưa đủ dữ liệu'
       : Math.abs(expected - paid) < 0.5
         ? 'Khớp'
         : 'Lệch';
-  const maxDeduction = base !== null && maxHousing !== null ? (base * maxHousing) / 100 : null;
+  // With no percentage rule, the deduction may not exceed what the contract agreed.
+  const maxDeduction =
+    maxHousing === null ? n(contract, 'housing') || null : base !== null ? (base * maxHousing) / 100 : null;
 
   const meal = n(payslip, 'meal') ?? 0;
   // What should reach the worker: logged hours count before the payslip's, and only the lawful
   // part of the housing deduction is taken off.
-  const owedOt = otPayFor(logged ? byKind(logged) : ordinary);
+  const owedOt =
+    tiers === null
+      ? otPayFor(logged ? byKind(logged) : ordinary)
+      : logged
+        ? tierOwed
+        : tiers.firstHours === Infinity
+          ? expectedOt
+          : null;
   const owed =
     base !== null && owedOt !== null && housing !== null && maxDeduction !== null
       ? base + owedOt + meal - Math.min(housing, maxDeduction)

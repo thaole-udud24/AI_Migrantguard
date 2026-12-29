@@ -1,6 +1,7 @@
 import { money } from '../../i18n/index.js';
 import { addAction, fmt, num, str, type Ctx } from '../../context.js';
-import { checkPay } from '../../logic.js';
+import { checkPay, overtimeLaw } from '../../logic.js';
+import { workCountry } from '../../law.js';
 import type { Field } from '../../model.js';
 import type { Screen } from '../../screen.js';
 import { columns, download, link, openFile, setSetting, settings } from '../shared.js';
@@ -24,7 +25,13 @@ const current = (ctx: Ctx) => {
 };
 
 const lines = (ctx: Ctx) =>
-  checkPay(current(ctx), ctx.db.get('contracts', 'contract')!, ctx.db.list('rules'), ctx.db.list('shifts'));
+  checkPay(
+    current(ctx),
+    ctx.db.get('contracts', 'contract')!,
+    ctx.db.list('rules'),
+    ctx.db.list('shifts'),
+    overtimeLaw(ctx.db.list('law'), workCountry(ctx.db)),
+  );
 const show = (ctx: Ctx, value: number | null, unit?: 'hours') =>
   value === null ? 'Chưa đủ dữ liệu' : unit ? `${fmt(value)} giờ` : money(ctx, value);
 

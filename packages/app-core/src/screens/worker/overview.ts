@@ -1,7 +1,8 @@
 import { monthTicks, weekSpans } from '../../chart.js';
 import { currenciesOf, money } from '../../i18n/index.js';
 import { addAction, fmt, num, str } from '../../context.js';
-import { checkPay, hoursSummary } from '../../logic.js';
+import { checkPay, hoursSummary, overtimeLaw } from '../../logic.js';
+import { workCountry } from '../../law.js';
 import type { Screen } from '../../screen.js';
 import { link, setSetting, settings, currentPeriod, where } from '../shared.js';
 import { shiftFields } from './shifts.js';
@@ -15,6 +16,7 @@ const mismatches = (ctx: Parameters<Screen['build']>[0]) =>
     ctx.db.get('contracts', 'contract')!,
     ctx.db.list('rules'),
     ctx.db.list('shifts'),
+    overtimeLaw(ctx.db.list('law'), workCountry(ctx.db)),
   ).filter((line) => line.status === 'Lệch' || line.status === 'Vượt mức').length;
 
 export const tongQuan: Screen = {

@@ -3,6 +3,7 @@ import { seed } from '../fixtures/seed.js';
 import { Store } from '../store.js';
 import { blankRows } from './collections.js';
 import { mirror } from './mirror.js';
+import { caseSource } from './cases.js';
 import { recordSource } from './records.js';
 import type { Call } from './request.js';
 import { isoDate, viDate, workerSource, type WorkerData } from './worker.js';
@@ -99,4 +100,34 @@ test('an edit made while a save is in flight is kept and then sent', async () =>
   sync.stop();
   expect(saved).toEqual(['đang tra', 'trả lời']);
   expect(store.list('chat')[0]?.text).toBe('trả lời');
+});
+
+test('a family grant added by the worker reaches the server', async () => {
+  const sent: unknown[] = [];
+  const call: Call = async <T>(path: string, method?: string, body?: Record<string, unknown>) => {
+    if (method) sent.push([path, method, body]);
+    return { cases: [], grants: [] } as T;
+  };
+  const store = new Store(seed);
+  const sync = await mirror(
+    store,
+    caseSource(call, 'worker', () => {}),
+    (message) => expect.fail(message),
+  );
+  store.insert('grants', { who: 'Người thân', item: 'Nợ còn lại', until: '01/01/2020', preview: true });
+  await sync.idle();
+  sync.stop();
+  expect(sent).toEqual([
+    [
+      '/api/grants',
+      'POST',
+      expect.objectContaining({
+        explicitConsentConfirmed: true,
+        recipientType: 'family',
+        recipientId: 'family-contact',
+        recipientName: 'Người thân',
+        expiryDays: 1,
+      }),
+    ],
+  ]);
 });

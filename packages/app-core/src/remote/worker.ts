@@ -27,7 +27,15 @@ export interface WorkerData {
   lawPacks?: {
     countryName: string;
     status: string;
-    rules: { id: string; title: string; topic: string; summary: string; sourceCitation: string }[];
+    rules: {
+      id: string;
+      title: string;
+      topic: string;
+      summary: string;
+      sourceCitation: string;
+      multiplierBps?: number;
+      formulaText?: string;
+    }[];
   }[];
   verifiedChannels?: {
     id: string;
@@ -113,6 +121,7 @@ export function workerRows(data: WorkerData): Record<string, Row[]> {
           keywords: rule.topic,
           answer: rule.summary,
           source: rule.sourceCitation,
+          ...(rule.multiplierBps && { bps: rule.multiplierBps, formula: rule.formulaText ?? '' }),
         })),
       ),
   };

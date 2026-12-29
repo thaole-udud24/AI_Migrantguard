@@ -1,7 +1,7 @@
 import type { Row } from '../model.js';
 import type { Source } from './mirror.js';
 import type { Call } from './request.js';
-import { viDate } from './worker.js';
+import { isoDate, viDate } from './worker.js';
 
 export interface ServerCase {
   id: string;
@@ -145,8 +145,21 @@ export function caseSource(
       for (const { before, after } of grants!.edited)
         if (before.state !== after.state && after.state === 'Đã thu hồi')
           await call('/api/grants', 'PATCH', { grantId: after.id, action: 'revoke' });
-      if (grants!.added.length && !myCases!.added.length)
-        warn('Máy chủ chỉ tạo quyền chia sẻ khi bạn mở ca.');
+      // A new case brings its own grant, made above.
+      if (myCases!.added.length) return;
+      for (const row of grants!.added) {
+        const until = Date.parse(isoDate(String(row.until)));
+        await call('/api/grants', 'POST', {
+          explicitConsentConfirmed: row.preview === true,
+          recipientType: 'family',
+          // No account has this id, so the record opens nothing to anyone else.
+          recipientId: 'family-contact',
+          recipientName: row.who,
+          purpose: row.item,
+          scopeFields: [row.item],
+          expiryDays: Math.max(1, Math.ceil((until - Date.now()) / 86_400_000)),
+        });
+      }
     },
   };
 }
