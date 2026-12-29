@@ -178,7 +178,9 @@ export const PART18: Record<string, string> = {
   'Được trả lương đúng hạn': 'Be paid on time',
   'Được giữ giấy tờ tùy thân': 'Keep your own identity documents',
   'Nhóm tối thiểu do Quản trị đặt': 'Minimum group size set by Administration',
-  'đã ghi trong hồ sơ': 'recorded in your profile',
+  'đang đăng nhập': 'signed in',
+  'Thiết bị này': 'This device',
+  'Đang đăng nhập': 'Signed in now',
   'Mã khôi phục 12 từ được cấp khi tạo tài khoản và chỉ hiện một lần.':
     'A 12-word recovery code is issued when the account is created and is shown only once.',
   'Quên mật khẩu thì nhập mã đó ở trang Quên mật khẩu.':

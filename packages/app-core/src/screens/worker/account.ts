@@ -1,8 +1,8 @@
 import { CURRENCIES, LANGUAGES, langOf, setLang } from '../../i18n/index.js';
 import { isServerAccount } from '../../auth.js';
 import { LAW_COUNTRIES } from '../../law.js';
-import { addAction, editAction, log, removeAction, setAction, str, today } from '../../context.js';
-import type { Field } from '../../model.js';
+import { addAction, editAction, log, removeAction, setAction, str, today, type Ctx } from '../../context.js';
+import type { Field, Row } from '../../model.js';
 import type { Screen } from '../../screen.js';
 import {
   columns,
@@ -15,6 +15,14 @@ import {
   toggle,
   where,
 } from '../shared.js';
+
+/** The server keeps no device list, so a real account shows the one it is being read on. */
+const devicesOf = (ctx: Ctx): Row[] => {
+  const known = ctx.db.list('devices');
+  return known.length || !isServerAccount(ctx.db)
+    ? known
+    : [{ id: 'this', name: 'Thiết bị này', current: true }];
+};
 
 export const thongBao: Screen = {
   slug: 'thong-bao',
@@ -117,10 +125,10 @@ export const caiDat: Screen = {
       type: 'list',
       id: 'devices',
       title: 'Thiết bị',
-      items: ctx.db.list('devices').map((d) => ({
+      items: devicesOf(ctx).map((d) => ({
         id: d.id,
         title: str(d, 'name'),
-        sub: `Đăng nhập gần nhất ${str(d, 'last')}`,
+        sub: d.last ? `Đăng nhập gần nhất ${str(d, 'last')}` : 'Đang đăng nhập',
         chip: d.current ? 'Thiết bị hiện tại' : undefined,
         chipTone: 'teal',
         icon: 'lock',
@@ -156,7 +164,7 @@ export const baoMat: Screen = {
   group: 'Bằng chứng và riêng tư',
   icon: 'lock',
   build: (ctx) => {
-    const devices = ctx.db.list('devices');
+    const devices = devicesOf(ctx);
     const active = ctx.db.list('grants').filter((g) => g.state === 'Đang hiệu lực').length;
     return [
       {
@@ -166,7 +174,7 @@ export const baoMat: Screen = {
           {
             label: 'Thiết bị',
             value: String(devices.length),
-            hint: where(ctx, '1 là thiết bị hiện tại', 'đã ghi trong hồ sơ'),
+            hint: where(ctx, '1 là thiết bị hiện tại', 'đang đăng nhập'),
             go: 'cai-dat',
           },
           { label: 'Quyền chia sẻ', value: String(active), hint: 'đang hiệu lực', go: 'chia-se-gia-dinh' },
