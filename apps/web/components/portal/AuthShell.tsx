@@ -67,8 +67,8 @@ export function AuthShell({
         </div>
       </div>
       <div className="ar">
-        {/* Holds the back button; without one it stays for the spacing but is not drawn. */}
-        <div className={back ? 'atop' : 'atop bare'}>
+        {/* Holds the back button; without one it stays for the spacing. */}
+        <div className="atop">
           {typeof back === 'string' ? (
             <Link href={back} className="bkb" aria-label="Quay lại">
               {arrow}
